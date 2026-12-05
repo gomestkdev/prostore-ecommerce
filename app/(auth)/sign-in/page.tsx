@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import {
     Card,
     CardContent,
@@ -24,7 +26,8 @@ type SignInPageProps = {
     }>;
 };
 
-export default async function SignInPage({ searchParams }: SignInPageProps) {
+async function SignInContent({ searchParams }: SignInPageProps) {
+    await connection();
     const { callbackUrl } = await searchParams;
     const session = await auth();
 
@@ -32,6 +35,10 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
         redirect(callbackUrl || "/");
     }
 
+    return <CredentialsSignInForm />;
+}
+
+export default function SignInPage({ searchParams }: SignInPageProps) {
     return (
         <div className="w-full max-w-md mx-auto">
             <Card>
@@ -51,7 +58,9 @@ export default async function SignInPage({ searchParams }: SignInPageProps) {
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    <CredentialsSignInForm />
+                    <Suspense fallback={<CredentialsSignInForm />}>
+                        <SignInContent searchParams={searchParams} />
+                    </Suspense>
                 </CardContent>
             </Card>
         </div>
