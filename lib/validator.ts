@@ -2,7 +2,7 @@ import { z } from "zod";
 import { formatNumberWithDecimal } from "@/lib/utils";
 
 const minString = (field: string, min = 3) =>
-    z.string().min(min, `${field} must be at least ${min} characters.`);
+    z.string().trim().min(min, `${field} must be at least ${min} characters.`);
 
 const currency = z
     .string()
@@ -25,3 +25,11 @@ export const insertProductSchema = z.object({
     banner: z.string().nullable(),
     price: currency,
 });
+
+export const signInFormSchema = z.object({
+    email: z.string().trim().email("Invalid email address."),
+    password: z.string().min(6, "Password must be at least 6 characters."),
+});
+
+export type InsertProductInput = z.infer<typeof insertProductSchema>;
+export type SignInFormInput = z.infer<typeof signInFormSchema>;
