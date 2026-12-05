@@ -1,4 +1,3 @@
-import React from "react";
 import { cacheLife } from "next/cache";
 import { APP_NAME } from "@/lib/constants";
 
@@ -12,10 +11,8 @@ export default async function Footer() {
     const currentYear = await getCurrentYear();
 
     return (
-        <footer className="border-t">
-            <div className="p-5 flex-center">
-                { currentYear } | { APP_NAME }. All rights Reserved.
-            </div>
+        <footer className={"border-t p-5 flex-center"}>
+            { currentYear } | { APP_NAME }. All rights Reserved.
         </footer>
     );
 }

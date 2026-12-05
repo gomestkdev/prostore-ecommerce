@@ -6,16 +6,14 @@ async function LatestProducts() {
     const latestProducts = await getLatestProducts();
 
     return (
-        <ProductList data={latestProducts} title={"Newest Arrivals"} limit={4} />
+        <ProductList data={ latestProducts } title={"Newest Arrivals"} limit={ 4 } />
     );
 }
 
 export default function Homepage() {
     return (
-        <>
-            <Suspense fallback={<div>Loading...</div>}>
-                <LatestProducts />
-            </Suspense>
-        </>
+        <Suspense fallback={ <p>Loading...</p> }>
+            <LatestProducts />
+        </Suspense>
     );
 }

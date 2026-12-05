@@ -2,24 +2,23 @@
 
 import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-
+import { MoonIcon, SunIcon, SunMoon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
-    DropdownMenuTrigger,
     DropdownMenuContent,
     DropdownMenuGroup,
     DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuSeparator,
+    DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-import { Button } from "@/components/ui/button";
-
-import {
-    SunIcon,
-    MoonIcon,
-    SunMoon,
-} from "lucide-react";
+const THEMES = [
+    { value: "light", label: "Light", Icon: SunIcon },
+    { value: "dark", label: "Dark", Icon: MoonIcon },
+    { value: "system", label: "System", Icon: SunMoon },
+] as const;
 
 function useMounted() {
     return useSyncExternalStore(
@@ -37,44 +36,36 @@ export default function ModeToggle() {
         return null;
     }
 
+    const ActiveIcon = THEMES.find((item) => item.value === theme)?.Icon ?? SunIcon;
+
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={
                     <Button
                         variant={"ghost"}
-                        className={"focus-visible:ring-0 focus-visible:ring-offset-0 cursor-pointer"}
                         size={"icon"}
+                        className={"focus-visible:ring-0 focus-visible:ring-offset-0 cursor-pointer"}
                     />
                 }
             >
-                {theme === "system" ? (
-                    <SunMoon />
-                ) : theme === "dark" ? (
-                    <MoonIcon />
-                ) : (
-                    <SunIcon />
-                )}
+                <ActiveIcon />
             </DropdownMenuTrigger>
 
-            <DropdownMenuContent align="end">
+            <DropdownMenuContent align={"end"}>
                 <DropdownMenuGroup>
                     <DropdownMenuLabel>Appearance</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    <DropdownMenuItem className={"cursor-pointer"} onClick={() => setTheme("light")}>
-                        <SunIcon />
-                        Light
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem className={"cursor-pointer"} onClick={() => setTheme("dark")}>
-                        <MoonIcon />
-                        Dark
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem className={"cursor-pointer"} onClick={() => setTheme("system")}>
-                        <SunMoon />
-                        System
-                    </DropdownMenuItem>
+                    { THEMES.map(({ value, label, Icon }) => (
+                        <DropdownMenuItem
+                            key={ value }
+                            className={"cursor-pointer"}
+                            onClick={ () => setTheme(value) }
+                        >
+                            <Icon />
+                            { label }
+                        </DropdownMenuItem>
+                    )) }
                 </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>

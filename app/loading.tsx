@@ -1,22 +1,16 @@
 import Image from "next/image";
-import Loader from "@/public/images/loader.gif"
+import Loader from "@/public/images/loader.gif";
 
 export default function LoadingPage() {
     return (
-        <div style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            height: "100vh",
-            width: "100vw",
-        }}>
+        <div className={"flex items-center justify-center h-screen w-screen"}>
             <Image
-                src={Loader}
-                height={150}
-                width={150}
+                src={ Loader }
+                height={ 150 }
+                width={ 150 }
                 alt={"Loading..."}
-                unoptimized={true}
-                style={{ width: "auto", height: "auto" }}
+                unoptimized={ true }
+                className={"w-auto h-auto"}
             />
         </div>
     );
