@@ -1,6 +1,8 @@
+import { Suspense } from "react";
 import Link from "next/link";
-import { EllipsisVertical, ShoppingCart, UserIcon } from "lucide-react";
+import { EllipsisVertical, ShoppingCart } from "lucide-react";
 import ModeToggle from "@/components/shared/header/mode-toggle";
+import UserButton, { UserButtonFallback } from "@/components/shared/header/user-button";
 import { Button } from "@/components/ui/button";
 import {
     Sheet,
@@ -17,9 +19,9 @@ function MenuItems() {
             <Button variant={"ghost"} nativeButton={ false } render={ <Link href={"/cart"} /> }>
                 <ShoppingCart /> Cart
             </Button>
-            <Button variant={"default"} nativeButton={ false } render={ <Link href={"/sign-in"} /> }>
-                <UserIcon /> Sign In
-            </Button>
+            <Suspense fallback={ <UserButtonFallback /> }>
+                <UserButton />
+            </Suspense>
         </>
     );
 }

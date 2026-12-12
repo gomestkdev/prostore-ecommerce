@@ -34,6 +34,8 @@ function createPrismaClient() {
         log.error({ target: event.target }, event.message);
     });
 
+    log.debug("Prisma client initialized (Neon adapter)");
+
     return basePrisma.$extends({
         result: {
             product: {

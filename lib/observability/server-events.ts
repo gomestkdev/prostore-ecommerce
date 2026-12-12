@@ -1,0 +1,51 @@
+import type { Instrumentation } from "next";
+import { LOG_FILE_PATH, logger } from "@/lib/logger";
+
+/**
+ * Handlers de observabilidade do servidor, carregados por `instrumentation.ts`
+ * apenas no runtime Node.js.
+ */
+
+const log = logger.child({ module: "server" });
+
+type RequestErrorArgs = Parameters<Instrumentation.onRequestError>;
+
+export function logServerStart(): void {
+    log.info(
+        {
+            nodeVersion: process.version,
+            pid: process.pid,
+            logLevel: logger.level,
+            logFile: LOG_FILE_PATH,
+        },
+        "Server instance started"
+    );
+}
+
+export function logRequestError(...[error, request, context]: RequestErrorArgs): void {
+    const digest =
+        typeof error === "object" && error !== null && "digest" in error
+            ? String(error.digest)
+            : undefined;
+
+    // Cabeçalhos não são registrados integralmente para não expor cookies de sessão.
+    log.error(
+        {
+            err: error,
+            digest,
+            request: {
+                method: request.method,
+                path: request.path,
+                requestId: request.headers["x-request-id"],
+            },
+            context: {
+                routerKind: context.routerKind,
+                routePath: context.routePath,
+                routeType: context.routeType,
+                renderSource: context.renderSource,
+                revalidateReason: context.revalidateReason,
+            },
+        },
+        "Unhandled server error"
+    );
+}

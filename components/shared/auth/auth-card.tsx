@@ -1,0 +1,42 @@
+import type { ReactNode } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from "@/components/ui/card";
+import { APP_NAME } from "@/lib/constants";
+import Logo from "@/public/images/logo.svg";
+
+type AuthCardProps = {
+    title: string;
+    description: string;
+    children: ReactNode;
+};
+
+/** Moldura visual comum às páginas de autenticação (logo, título e descrição). */
+export default function AuthCard({ title, description, children }: AuthCardProps) {
+    return (
+        <div className="w-full max-w-md mx-auto">
+            <Card>
+                <CardHeader className="space-y-4">
+                    <Link href="/" className="flex-center cursor-pointer">
+                        <Image
+                            src={Logo}
+                            alt={`${APP_NAME} Logo`}
+                            width={100}
+                            height={100}
+                            priority
+                        />
+                    </Link>
+                    <CardTitle className="text-center">{title}</CardTitle>
+                    <CardDescription className="text-center">{description}</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">{children}</CardContent>
+            </Card>
+        </div>
+    );
+}

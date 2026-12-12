@@ -6,11 +6,20 @@ import sampleData from "./sample-data";
 
 const log = logger.child({ module: "seed" });
 
-const adapter = new PrismaPg({
-    connectionString: process.env.DATABASE_URL!,
-});
+const connectionString = process.env.DATABASE_URL;
 
-const prisma = new PrismaClient({ adapter });
+if (!connectionString) {
+    log.fatal("DATABASE_URL environment variable is not set");
+    process.exit(1);
+}
+
+// O seed apaga todos os usuários e produtos: bloqueado em produção salvo liberação explícita.
+if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_SEED !== "true") {
+    log.fatal("Refusing to seed a production database (set ALLOW_PRODUCTION_SEED=true to override)");
+    process.exit(1);
+}
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 async function main() {
     log.info("Starting database seed...");

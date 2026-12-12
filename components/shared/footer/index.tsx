@@ -3,7 +3,8 @@ import { APP_NAME } from "@/lib/constants";
 
 async function getCurrentYear() {
     "use cache";
-    cacheLife("max");
+    // Revalidado diariamente para que a virada de ano não dependa de novo deploy.
+    cacheLife("days");
     return new Date().getFullYear();
 }
 

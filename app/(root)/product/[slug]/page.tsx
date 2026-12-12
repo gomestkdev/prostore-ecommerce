@@ -32,7 +32,7 @@ async function ProductDetailsContent({ params }: ProductPageProps) {
 
     return (
         <section className={"grid grid-cols-1 md:grid-cols-5 gap-6"}>
-            <ProductImages images={ product.images } className={"col-span-2"} />
+            <ProductImages images={ product.images } alt={ product.name } className={"col-span-2"} />
 
             <div className={"col-span-2 p-5 flex flex-col gap-6"}>
                 <p className={"text-sm text-muted-foreground"}>

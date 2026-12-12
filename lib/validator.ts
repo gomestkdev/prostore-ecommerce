@@ -1,8 +1,21 @@
 import { z } from "zod";
 import { formatNumberWithDecimal } from "@/lib/utils";
 
+const MIN_PASSWORD_LENGTH = 6;
+
 const minString = (field: string, min = 3) =>
     z.string().trim().min(min, `${field} must be at least ${min} characters.`);
+
+/** E-mail normalizado (sem espaços e em minúsculas) antes da validação de formato. */
+const emailSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Invalid email address."));
+
+const passwordSchema = z
+    .string()
+    .min(MIN_PASSWORD_LENGTH, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`);
 
 const currency = z
     .string()
@@ -27,9 +40,22 @@ export const insertProductSchema = z.object({
 });
 
 export const signInFormSchema = z.object({
-    email: z.string().trim().email("Invalid email address."),
-    password: z.string().min(6, "Password must be at least 6 characters."),
+    email: emailSchema,
+    password: passwordSchema,
 });
+
+export const signUpFormSchema = z
+    .object({
+        name: minString("Name"),
+        email: emailSchema,
+        password: passwordSchema,
+        confirmPassword: passwordSchema,
+    })
+    .refine((data) => data.password === data.confirmPassword, {
+        message: "Passwords don't match.",
+        path: ["confirmPassword"],
+    });
 
 export type InsertProductInput = z.infer<typeof insertProductSchema>;
 export type SignInFormInput = z.infer<typeof signInFormSchema>;
+export type SignUpFormInput = z.infer<typeof signUpFormSchema>;

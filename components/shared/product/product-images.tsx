@@ -6,10 +6,11 @@ import { cn } from "@/lib/utils";
 
 type ProductImagesProps = {
     images: string[];
+    alt?: string;
     className?: string;
 };
 
-export default function ProductImages({ images, className }: ProductImagesProps) {
+export default function ProductImages({ images, alt = "Product image", className }: ProductImagesProps) {
     const [currentImage, setCurrentImage] = useState(0);
 
     if (!images?.length) {
@@ -20,7 +21,7 @@ export default function ProductImages({ images, className }: ProductImagesProps)
         <div className={ cn("space-y-4", className) }>
             <Image
                 src={ images[currentImage] }
-                alt={"Product image"}
+                alt={ alt }
                 width={ 1000 }
                 height={ 1000 }
                 loading={"eager"}
@@ -32,12 +33,19 @@ export default function ProductImages({ images, className }: ProductImagesProps)
                         key={ img }
                         type={"button"}
                         onClick={ () => setCurrentImage(index) }
+                        aria-label={ `Show image ${index + 1}` }
+                        aria-pressed={ currentImage === index }
                         className={ cn(
                             "border rounded-sm overflow-hidden cursor-pointer hover:border-orange-600",
                             currentImage === index && "border-orange-500"
                         ) }
                     >
-                        <Image src={ img } alt={"Thumbnail"} width={ 100 } height={ 100 } />
+                        <Image
+                            src={ img }
+                            alt={ `${alt} - thumbnail ${index + 1}` }
+                            width={ 100 }
+                            height={ 100 }
+                        />
                     </button>
                 )) }
             </div>
