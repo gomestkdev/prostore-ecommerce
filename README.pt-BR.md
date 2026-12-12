@@ -38,7 +38,7 @@ Loja virtual construída com Next.js 16 (App Router), React 19, Prisma 7 sobre P
 
 ## Pré-requisitos
 
-- Node.js 22 LTS ou superior (mínimo exigido pelo Next.js 16: 20.9)
+- Node.js 22 LTS ou superior (declarado em `engines` no `package.json`; o Next.js 16 exige no mínimo 20.9 e a Vercel não executa mais Node.js 20)
 - npm 10 ou superior
 - Banco PostgreSQL acessível (recomendado: Neon)
 
@@ -165,6 +165,8 @@ A aplicação é organizada em camadas com dependências unidirecionais: cada ca
 | `lib/observability/`, `proxy.ts`, `instrumentation.ts` | Transversal | Logs de requisição, inicialização e erros não tratados |
 | `lib/constants/` | Transversal | Constantes, rotas (`ROUTES`, `productPath`) e configuração declarativa dos formulários |
 | `db/` | Dados | Client Prisma (singleton, adapter Neon) e seed |
+| `assets/` | Apresentação | Arquivos estáticos importados pelo código (`assets/images/logo.svg`, `loader.gif`); o bundler gera URLs com hash |
+| `public/` | Apresentação | Apenas arquivos servidos por URL direta (`/images/sample-products/*`, `/images/banner-*.jpg`, referenciados pelos dados do seed) |
 | `tests/` | — | Suíte Vitest, espelhando a estrutura do código |
 | `artefatos/` | — | Relatórios, logs e análises gerados localmente (ignorado pelo Git) |
 
@@ -195,6 +197,8 @@ A aplicação é organizada em camadas com dependências unidirecionais: cada ca
 │   └── action-state.ts, errors.ts, format.ts, serialize.ts, logger.ts, utils.ts, validator.ts
 ├── types/                           # tipos compartilhados e extensão do Auth.js
 ├── auth.ts, proxy.ts, instrumentation.ts
+├── assets/images/                   # importados pelo código: logo.svg, loader.gif
+├── public/images/                   # servidos por URL: produtos de exemplo e banners
 ├── db/, prisma/, tests/
 └── artefatos/                       # local: relatorios/, logs/, analise_do_codigo/
 ```
@@ -274,6 +278,8 @@ npm run test:coverage    # cobertura (relatório em coverage/, ignorado pelo Git
 | `tests/lib/actions/` | server actions de autenticação (serviço e Auth.js mockados) |
 | `tests/lib/observability/` | validação de env na inicialização e log de erros sem cabeçalhos sensíveis |
 | `tests/auth.test.ts`, `tests/proxy.test.ts` | configuração do Auth.js (`trustHost`, `authorize`, callbacks) e propagação de `x-request-id` |
+| `tests/lib/env-modules.test.ts` | `lib/env/public.ts` e `lib/env/server.ts` carregados com ambientes simulados (`vi.stubEnv` + `vi.resetModules`) |
+| `tests/app/` | todos os arquivos do App Router: layouts, home, página de produto (`generateMetadata`, estados de estoque, `notFound()`), páginas de autenticação, route handler do Auth.js, `loading`, `error`, `global-error` e `not-found` |
 | `tests/hooks/` | `useCallbackUrl`, `useMounted` |
 | `tests/components/` | formulários, autenticação, marca, produto, feedback, navegação, header/menu e Server Components assíncronos (invocados como função com `auth`/`connection` mockados) |
 
@@ -327,7 +333,7 @@ Tudo o que é gerado localmente durante o desenvolvimento fica em uma única pas
 | `artefatos/logs/` | `app.log` do Pino em desenvolvimento local |
 | `artefatos/analise_do_codigo/` | Dossiê técnico do código-fonte |
 
-Os nomes de arquivos usam apenas ASCII minúsculo, hífens ou underscores. O ESLint ignora a pasta.
+Os nomes de arquivos usam apenas ASCII minúsculo, hífens ou underscores. O ESLint ignora a pasta. As pastas locais de ferramentas (`.agents/`, `.claude/`, `.windsurf/`) e o `skills-lock.json` também são ignorados pelo Git.
 
 ## Convenções
 
@@ -336,6 +342,7 @@ Os nomes de arquivos usam apenas ASCII minúsculo, hífens ou underscores. O ESL
 - Regras de negócio ficam em `lib/services/*.service.ts`; acesso ao Prisma fica em `lib/data/*.queries.ts`, sempre via `runQuery`, devolvendo objetos serializados. Páginas e componentes nunca importam `db/prisma`.
 - Tipos de formulário derivam dos schemas Zod (`z.infer`, `keyof`), nunca são redeclarados manualmente.
 - Links de navegação com aparência de botão usam `ButtonLink`; o logo usa `AppLogo`; grades de produto usam `ProductGrid`.
+- Arquivos importados pelo código ficam em `assets/`; `public/` guarda apenas arquivos que precisam de URL fixa.
 - Comentários de código (JSDoc e inline) são escritos em inglês.
 - Links e redirecionamentos usam `ROUTES`/`productPath()` (`lib/constants/routes.ts`), nunca strings soltas.
 - Variáveis de ambiente são lidas por `lib/env/*`, nunca diretamente via `process.env` nos módulos da aplicação.

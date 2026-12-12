@@ -38,7 +38,7 @@ Tienda en línea construida con Next.js 16 (App Router), React 19, Prisma 7 sobr
 
 ## Requisitos previos
 
-- Node.js 22 LTS o superior (Next.js 16 exige como mínimo 20.9)
+- Node.js 22 LTS o superior (declarado en `engines` en `package.json`; Next.js 16 exige como mínimo 20.9 y Vercel ya no ejecuta Node.js 20)
 - npm 10 o superior
 - Una base de datos PostgreSQL accesible (recomendado: Neon)
 
@@ -165,6 +165,8 @@ La aplicación se organiza en capas con dependencias unidireccionales: cada capa
 | `lib/observability/`, `proxy.ts`, `instrumentation.ts` | Transversal | Logs de peticiones, arranque y errores no controlados |
 | `lib/constants/` | Transversal | Constantes, rutas (`ROUTES`, `productPath`) y configuración declarativa de formularios |
 | `db/` | Datos | Cliente Prisma (singleton, adapter Neon) y seed |
+| `assets/` | Presentación | Archivos estáticos importados por el código (`assets/images/logo.svg`, `loader.gif`); el bundler genera URLs con hash |
+| `public/` | Presentación | Solo archivos servidos por URL directa (`/images/sample-products/*`, `/images/banner-*.jpg`, referenciados por los datos del seed) |
 | `tests/` | — | Suite Vitest que refleja la estructura del código |
 | `artefatos/` | — | Informes, logs y análisis generados localmente (ignorado por Git) |
 
@@ -195,6 +197,8 @@ La aplicación se organiza en capas con dependencias unidireccionales: cada capa
 │   └── action-state.ts, errors.ts, format.ts, serialize.ts, logger.ts, utils.ts, validator.ts
 ├── types/                           # tipos compartidos y extensión de Auth.js
 ├── auth.ts, proxy.ts, instrumentation.ts
+├── assets/images/                   # importados por el código: logo.svg, loader.gif
+├── public/images/                   # servidos por URL: productos de ejemplo y banners
 ├── db/, prisma/, tests/
 └── artefatos/                       # solo local: relatorios/, logs/, analise_do_codigo/
 ```
@@ -274,6 +278,8 @@ npm run test:coverage    # cobertura (informe en coverage/, ignorado por Git)
 | `tests/lib/actions/` | server actions de autenticación (servicio y Auth.js simulados) |
 | `tests/lib/observability/` | validación de env al arrancar y log de errores sin cabeceras sensibles |
 | `tests/auth.test.ts`, `tests/proxy.test.ts` | configuración de Auth.js (`trustHost`, `authorize`, callbacks) y propagación de `x-request-id` |
+| `tests/lib/env-modules.test.ts` | `lib/env/public.ts` y `lib/env/server.ts` cargados con entornos simulados (`vi.stubEnv` + `vi.resetModules`) |
+| `tests/app/` | todos los archivos del App Router: layouts, inicio, página de producto (`generateMetadata`, estados de stock, `notFound()`), páginas de autenticación, route handler de Auth.js, `loading`, `error`, `global-error` y `not-found` |
 | `tests/hooks/` | `useCallbackUrl`, `useMounted` |
 | `tests/components/` | formularios, autenticación, marca, producto, feedback, navegación, cabecera/menú y Server Components asíncronos (invocados como funciones con `auth`/`connection` simulados) |
 
@@ -327,7 +333,7 @@ Todo lo que se genera localmente durante el desarrollo se guarda en una única c
 | `artefatos/logs/` | `app.log` de Pino en desarrollo local |
 | `artefatos/analise_do_codigo/` | Dossier técnico del código fuente |
 
-Los nombres de archivo usan solo ASCII en minúsculas, guiones o guiones bajos. ESLint ignora la carpeta.
+Los nombres de archivo usan solo ASCII en minúsculas, guiones o guiones bajos. ESLint ignora la carpeta. Las carpetas locales de herramientas (`.agents/`, `.claude/`, `.windsurf/`) y `skills-lock.json` también están excluidos de Git.
 
 ## Convenciones
 
@@ -336,6 +342,7 @@ Los nombres de archivo usan solo ASCII en minúsculas, guiones o guiones bajos. 
 - Las reglas de negocio viven en `lib/services/*.service.ts`; el acceso a Prisma vive en `lib/data/*.queries.ts`, siempre mediante `runQuery`, devolviendo objetos serializados. Páginas y componentes nunca importan `db/prisma`.
 - Los tipos de formulario se derivan de los esquemas Zod (`z.infer`, `keyof`), nunca se redeclaran a mano.
 - Los enlaces de navegación con aspecto de botón usan `ButtonLink`; el logotipo usa `AppLogo`; las cuadrículas de productos usan `ProductGrid`.
+- Los archivos importados por el código van en `assets/`; `public/` solo contiene archivos que necesitan una URL fija.
 - Los comentarios de código (JSDoc e inline) se escriben en inglés.
 - Enlaces y redirecciones usan `ROUTES`/`productPath()` (`lib/constants/routes.ts`), nunca cadenas sueltas.
 - Las variables de entorno se leen mediante `lib/env/*`, nunca directamente desde `process.env` en los módulos de la aplicación.

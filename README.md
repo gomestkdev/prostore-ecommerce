@@ -38,7 +38,7 @@ E-commerce store built with Next.js 16 (App Router), React 19, Prisma 7 on Postg
 
 ## Prerequisites
 
-- Node.js 22 LTS or later (Next.js 16 requires at least 20.9)
+- Node.js 22 LTS or later (declared in `engines` in `package.json`; Next.js 16 requires at least 20.9 and Vercel no longer runs Node.js 20)
 - npm 10 or later
 - A reachable PostgreSQL database (recommended: Neon)
 
@@ -165,6 +165,8 @@ The app is organized in layers with one-way dependencies: each layer only knows 
 | `lib/observability/`, `proxy.ts`, `instrumentation.ts` | Cross-cutting | Request, startup and unhandled error logging |
 | `lib/constants/` | Cross-cutting | Constants, routes (`ROUTES`, `productPath`) and declarative form configuration |
 | `db/` | Data | Prisma client (singleton, Neon adapter) and seed |
+| `assets/` | Presentation | Static files imported by code (`assets/images/logo.svg`, `loader.gif`); the bundler emits hashed URLs |
+| `public/` | Presentation | Files served by direct URL only (`/images/sample-products/*`, `/images/banner-*.jpg`, referenced by the seed data) |
 | `tests/` | — | Vitest suite mirroring the source tree |
 | `artefatos/` | — | Locally generated reports, logs and analyses (git-ignored) |
 
@@ -195,6 +197,8 @@ The app is organized in layers with one-way dependencies: each layer only knows 
 │   └── action-state.ts, errors.ts, format.ts, serialize.ts, logger.ts, utils.ts, validator.ts
 ├── types/                           # shared types and Auth.js augmentation
 ├── auth.ts, proxy.ts, instrumentation.ts
+├── assets/images/                   # imported by code: logo.svg, loader.gif
+├── public/images/                   # served by URL: sample products and banners
 ├── db/, prisma/, tests/
 └── artefatos/                       # local only: relatorios/, logs/, analise_do_codigo/
 ```
@@ -274,6 +278,8 @@ npm run test:coverage    # coverage (report in coverage/, git-ignored)
 | `tests/lib/actions/` | authentication server actions (service and Auth.js mocked) |
 | `tests/lib/observability/` | startup env validation and error logging without sensitive headers |
 | `tests/auth.test.ts`, `tests/proxy.test.ts` | Auth.js configuration (`trustHost`, `authorize`, callbacks) and `x-request-id` propagation |
+| `tests/lib/env-modules.test.ts` | `lib/env/public.ts` and `lib/env/server.ts` loaded against stubbed environments (`vi.stubEnv` + `vi.resetModules`) |
+| `tests/app/` | every App Router file: layouts, home page, product page (`generateMetadata`, stock states, `notFound()`), auth pages, Auth.js route handler, `loading`, `error`, `global-error` and `not-found` |
 | `tests/hooks/` | `useCallbackUrl`, `useMounted` |
 | `tests/components/` | forms, authentication, brand, product, feedback, navigation, header/menu and async Server Components (called as functions with `auth`/`connection` mocked) |
 
@@ -327,7 +333,7 @@ Everything generated locally during development lives in a single folder that is
 | `artefatos/logs/` | Pino `app.log` in local development |
 | `artefatos/analise_do_codigo/` | Technical dossier of the source code |
 
-File names use lower-case ASCII, hyphens or underscores only. ESLint ignores the folder.
+File names use lower-case ASCII, hyphens or underscores only. ESLint ignores the folder. Local tooling folders (`.agents/`, `.claude/`, `.windsurf/`) and `skills-lock.json` are git-ignored as well.
 
 ## Conventions
 
@@ -336,6 +342,7 @@ File names use lower-case ASCII, hyphens or underscores only. ESLint ignores the
 - Business rules live in `lib/services/*.service.ts`; Prisma access lives in `lib/data/*.queries.ts`, always through `runQuery`, returning serialized objects. Pages and components never import `db/prisma`.
 - Form types are derived from the Zod schemas (`z.infer`, `keyof`), never redeclared by hand.
 - Navigation links styled as buttons use `ButtonLink`; the logo uses `AppLogo`; product grids use `ProductGrid`.
+- Files imported by code go in `assets/`; `public/` only holds files that must be reachable by a fixed URL.
 - Code comments (JSDoc and inline) are written in English.
 - Links and redirects use `ROUTES`/`productPath()` (`lib/constants/routes.ts`), never loose strings.
 - Environment variables are read through `lib/env/*`, never directly from `process.env` in app modules.

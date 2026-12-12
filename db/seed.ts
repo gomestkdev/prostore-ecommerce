@@ -13,7 +13,7 @@ if (!connectionString) {
     process.exit(1);
 }
 
-// O seed apaga todos os usuários e produtos: bloqueado em produção salvo liberação explícita.
+// The seed wipes every user and product: blocked in production unless explicitly allowed.
 if (process.env.NODE_ENV === "production" && process.env.ALLOW_PRODUCTION_SEED !== "true") {
     log.fatal("Refusing to seed a production database (set ALLOW_PRODUCTION_SEED=true to override)");
     process.exit(1);

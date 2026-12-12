@@ -50,3 +50,9 @@ next-env.d.ts
 /relatorios/
 /logs/
 /analise_do_codigo/
+
+# local tooling (agent skills and editor-specific settings)
+/.agents/
+/.claude/
+/.windsurf/
+skills-lock.json

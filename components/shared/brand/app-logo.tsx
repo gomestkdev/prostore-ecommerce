@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { APP_NAME } from "@/lib/constants";
-import Logo from "@/public/images/logo.svg";
+import Logo from "@/assets/images/logo.svg";
 
 type AppLogoProps = {
     /** Rendered width and height in pixels (the logo is square). */

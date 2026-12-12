@@ -1,6 +1,6 @@
 import Image from "next/image";
 import LoadingState from "@/components/shared/feedback/loading-state";
-import Loader from "@/public/images/loader.gif";
+import Loader from "@/assets/images/loader.gif";
 
 /** Route-level loading UI: accessible status region with a decorative spinner. */
 export default function LoadingPage() {
