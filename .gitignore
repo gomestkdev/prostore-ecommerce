@@ -56,3 +56,11 @@ next-env.d.ts
 /.claude/
 /.windsurf/
 skills-lock.json
+
+# local tooling (agent skills and editor-specific settings)
+/.idea/
+/.agents/
+/.claude/
+/.windsurf/
+skills-lock.json
+AGENTS.md
