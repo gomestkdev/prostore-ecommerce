@@ -9,11 +9,12 @@ import { parseLogEnv, type LogEnv } from "@/lib/env/schema";
  * Targets:
  *  - Console: pretty and colorized in development; one JSON line per event
  *    on `stdout` in production (force pretty output with `LOG_PRETTY=true`).
- *  - File: JSON lines in `${LOG_DIR}/app.log` (default `logs/app.log`), only
+ *  - File: JSON lines in `${LOG_DIR}/app.log` (default `artefatos/logs/app.log`), only
  *    during local development (`NODE_ENV !== "production"` and not on
  *    Vercel). Production never touches the file system, which avoids
  *    `EROFS` on read-only deployments. `LOG_TO_FILE=false` disables the file
- *    locally; it is off by default in tests.
+ *    locally; it is off by default in tests. The directory is created
+ *    recursively on first write.
  *
  * Sensitive fields (passwords, tokens, cookies and the authorization header)
  * are replaced with `[REDACTED]` before anything is written.
@@ -39,6 +40,9 @@ const REDACTED_PATHS = [
     "*.headers.authorization",
 ];
 
+/** Default log directory, relative to the project root (git-ignored local artifacts). */
+export const DEFAULT_LOG_DIR = path.join("artefatos", "logs");
+
 /** Resolved logger configuration. */
 export type LogTargets = {
     level: Level;
@@ -56,7 +60,7 @@ export function resolveLogTargets(logEnv: LogEnv, cwd: string = process.cwd()): 
     const isProduction = logEnv.NODE_ENV === "production";
     const isLocalDevelopment = !isProduction && !logEnv.VERCEL;
     const writeFile = isLocalDevelopment && (logEnv.LOG_TO_FILE ?? logEnv.NODE_ENV !== "test");
-    const directory = logEnv.LOG_DIR ?? path.join(cwd, "logs");
+    const directory = logEnv.LOG_DIR ?? path.join(cwd, DEFAULT_LOG_DIR);
 
     return {
         level: logEnv.LOG_LEVEL ?? (isProduction ? "info" : "debug"),

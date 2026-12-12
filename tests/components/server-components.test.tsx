@@ -18,7 +18,7 @@ vi.mock("next/cache", () => ({ cacheLife: vi.fn() }));
 import AuthCard from "@/components/shared/auth/auth-card";
 import RedirectIfAuthenticated from "@/components/shared/auth/redirect-if-authenticated";
 import Footer from "@/components/shared/footer";
-import UserButton from "@/components/shared/header/user-button";
+import UserButton, { UserButtonFallback } from "@/components/shared/header/user-button";
 import { APP_NAME } from "@/lib/constants";
 
 const session = { user: { id: "u1", name: "jane", email: "jane@example.com", role: "user" }, expires: "2099-01-01" };
@@ -72,6 +72,15 @@ describe("UserButton", () => {
         render(await UserButton());
 
         expect(screen.getByRole("button", { name: "Open user menu" })).toHaveTextContent("J");
+    });
+});
+
+describe("UserButtonFallback", () => {
+    it("renders a decorative placeholder hidden from assistive technologies", () => {
+        const { container } = render(<UserButtonFallback />);
+
+        expect(container.firstChild).toHaveAttribute("aria-hidden");
+        expect(container.firstChild).toHaveClass("animate-pulse", "rounded-full");
     });
 });
 

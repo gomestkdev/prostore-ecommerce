@@ -43,6 +43,10 @@ next-env.d.ts
 
 /lib/generated/prisma
 
-# diário de campo local e logs de execução
+# local artifacts: reports, logs and code analysis (never committed)
+/artefatos/
+# legacy locations, kept ignored in case old tooling recreates them
 /relatórios/
+/relatorios/
 /logs/
+/analise_do_codigo/

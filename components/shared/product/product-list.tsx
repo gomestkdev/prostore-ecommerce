@@ -1,5 +1,6 @@
 import EmptyState from "@/components/shared/feedback/empty-state";
 import ProductCard from "@/components/shared/product/product-card";
+import ProductGrid from "@/components/shared/product/product-grid";
 import { ABOVE_THE_FOLD_PRODUCTS } from "@/lib/constants";
 import type { Product } from "@/types";
 
@@ -24,7 +25,7 @@ export default function ProductList({
             { title && <h2 className={"h2-bold mb-4"}>{ title }</h2> }
 
             { items.length > 0 ? (
-                <div className={"grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"}>
+                <ProductGrid>
                     { items.map((product, index) => (
                         <ProductCard
                             key={ product.id }
@@ -32,7 +33,7 @@ export default function ProductList({
                             priority={ index < ABOVE_THE_FOLD_PRODUCTS }
                         />
                     )) }
-                </div>
+                </ProductGrid>
             ) : (
                 <EmptyState title={ emptyMessage } />
             ) }

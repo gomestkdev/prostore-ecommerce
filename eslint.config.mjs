@@ -12,9 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    // Artefatos gerados localmente.
+    // Locally generated artifacts (reports, logs and coverage).
     "coverage/**",
-    "logs/**",
+    "artefatos/**",
     "lib/generated/**",
   ]),
 ]);

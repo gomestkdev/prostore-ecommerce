@@ -1,8 +1,9 @@
 // @vitest-environment node
+import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { Logger } from "pino";
 import { parseLogEnv } from "@/lib/env/schema";
-import { LOG_FILE_PATH, getLogger, logger, maskEmail, measure, resolveLogTargets } from "@/lib/logger";
+import { DEFAULT_LOG_DIR, LOG_FILE_PATH, getLogger, logger, maskEmail, measure, resolveLogTargets } from "@/lib/logger";
 
 describe("maskEmail", () => {
     it.each([
@@ -81,11 +82,11 @@ describe("measure", () => {
 describe("resolveLogTargets", () => {
     const resolve = (env: Record<string, string>) => resolveLogTargets(parseLogEnv(env), "/app");
 
-    it("writes logs/app.log and pretty output in local development", () => {
+    it("writes artefatos/logs/app.log and pretty output in local development", () => {
         expect(resolve({ NODE_ENV: "development" })).toEqual({
             level: "debug",
             pretty: true,
-            filePath: "/app/logs/app.log",
+            filePath: "/app/artefatos/logs/app.log",
         });
     });
 
@@ -103,8 +104,12 @@ describe("resolveLogTargets", () => {
 
     it("keeps files off in tests unless enabled, and honors LOG_TO_FILE=false locally", () => {
         expect(resolve({ NODE_ENV: "test" }).filePath).toBeNull();
-        expect(resolve({ NODE_ENV: "test", LOG_TO_FILE: "true" }).filePath).toBe("/app/logs/app.log");
+        expect(resolve({ NODE_ENV: "test", LOG_TO_FILE: "true" }).filePath).toBe("/app/artefatos/logs/app.log");
         expect(resolve({ NODE_ENV: "development", LOG_TO_FILE: "false" }).filePath).toBeNull();
+    });
+
+    it("defaults the log directory to artefatos/logs", () => {
+        expect(DEFAULT_LOG_DIR).toBe(path.join("artefatos", "logs"));
     });
 
     it("honors LOG_DIR, LOG_LEVEL and LOG_PRETTY", () => {

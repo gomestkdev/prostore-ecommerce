@@ -1,16 +1,17 @@
 import Skeleton from "@/components/shared/feedback/skeleton";
 import LoadingState from "@/components/shared/feedback/loading-state";
+import ProductGrid from "@/components/shared/product/product-grid";
 
 /** Product grid placeholder while streaming. */
 export function ProductListSkeleton({ count = 4 }: { count?: number }) {
     return (
         <LoadingState label="Loading products..." className="my-10">
             <Skeleton className="mb-4 h-8 w-56" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <ProductGrid>
                 {Array.from({ length: count }, (_, index) => (
                     <Skeleton key={index} className="h-96 w-full max-w-sm rounded-xl" />
                 ))}
-            </div>
+            </ProductGrid>
         </LoadingState>
     );
 }

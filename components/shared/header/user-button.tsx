@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { UserIcon } from "lucide-react";
 import { auth } from "@/auth";
+import Skeleton from "@/components/shared/feedback/skeleton";
 import ButtonLink from "@/components/shared/navigation/button-link";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,7 +17,7 @@ import { ROUTES } from "@/lib/constants/routes";
 
 /** Placeholder shown while the session is resolved. */
 export function UserButtonFallback() {
-    return <div aria-hidden className="h-8 w-8 rounded-full bg-muted animate-pulse" />;
+    return <Skeleton className="h-8 w-8 rounded-full" />;
 }
 
 /** Sign-in link for visitors or user menu (name, e-mail, sign-out) for authenticated users. */

@@ -1,309 +1,355 @@
+<div align="center">
+
+**🇺🇸 English** · [🇧🇷 Português (Brasil)](./README.pt-BR.md) · [🇪🇸 Español](./README.es.md)
+
+</div>
+
 # Prostore
 
-Loja virtual construída com Next.js (App Router), React 19, Prisma 7 sobre PostgreSQL (Neon) e Auth.js v5.
+E-commerce store built with Next.js 16 (App Router), React 19, Prisma 7 on PostgreSQL (Neon) and Auth.js v5.
+
+## Contents
+
+- [Stack](#stack)
+- [Prerequisites](#prerequisites)
+- [Installation](#installation)
+- [Scripts](#scripts)
+- [Environment variables](#environment-variables)
+- [Architecture](#architecture)
+- [Reusable modules](#reusable-modules)
+- [Main flows](#main-flows)
+- [Testing](#testing)
+- [Logging](#logging)
+- [Local artifacts (`artefatos/`)](#local-artifacts-artefatos)
+- [Conventions](#conventions)
+- [Database](#database)
 
 ## Stack
 
-| Camada | Tecnologia |
+| Layer | Technology |
 |---|---|
 | Framework | Next.js 16 (App Router, Turbopack, Cache Components, Partial Prefetching) |
-| Interface | React 19, Tailwind CSS 4, componentes shadcn sobre Base UI, lucide-react, next-themes |
-| Autenticação | Auth.js v5 (`next-auth`), sessão JWT, provider Credentials, `@auth/prisma-adapter` |
-| Persistência | PostgreSQL (Neon) via Prisma ORM 7 com driver adapter `@prisma/adapter-neon` |
-| Validação | Zod 4 |
-| Logs | Pino 10 + pino-pretty |
-| Qualidade | TypeScript 5 (`strict`), ESLint 9 (`eslint-config-next`), Vitest 5 + React Testing Library |
+| UI | React 19, Tailwind CSS 4, shadcn components on Base UI, lucide-react, next-themes |
+| Authentication | Auth.js v5 (`next-auth`), JWT sessions, Credentials provider, `@auth/prisma-adapter` |
+| Persistence | PostgreSQL (Neon) via Prisma ORM 7 with the `@prisma/adapter-neon` driver adapter |
+| Validation | Zod 4 |
+| Logging | Pino 10 + pino-pretty |
+| Quality | TypeScript 5 (`strict`), ESLint 9 (`eslint-config-next`), Vitest 5 + React Testing Library |
 
-## Pré-requisitos
+## Prerequisites
 
-- Node.js 20.9 ou superior (desenvolvido com Node.js 24)
-- npm 10 ou superior
-- Banco PostgreSQL acessível (recomendado: Neon)
+- Node.js 22 LTS or later (Next.js 16 requires at least 20.9)
+- npm 10 or later
+- A reachable PostgreSQL database (recommended: Neon)
 
-## Instalação
+## Installation
 
 ```bash
-git clone <url-do-repositorio> prostore
+git clone <repository-url> prostore
 cd prostore
-npm install            # executa `prisma generate` no postinstall
-cp .env.example .env   # preencha as variáveis (ver seção abaixo)
+npm install            # runs `prisma generate` on postinstall
+cp .env.example .env   # fill in the variables (see below)
 npx prisma migrate deploy
-npm run seed-prisma    # opcional: popula produtos e usuários de exemplo
+npm run seed-prisma    # optional: inserts sample products and users
 npm run dev
 ```
 
-A aplicação fica disponível em <http://localhost:3000>.
+The app is served at <http://localhost:3000>.
 
-Usuários criados pelo seed (somente para desenvolvimento):
+Users created by the seed (development only):
 
-| E-mail | Senha | Papel |
+| E-mail | Password | Role |
 |---|---|---|
 | `admin@example.com` | `123456` | admin |
 | `user@example.com` | `123456` | user |
 
-> O seed **apaga** todos os usuários, sessões e produtos antes de inserir os dados de exemplo. Com `NODE_ENV=production` ele é bloqueado, a menos que `ALLOW_PRODUCTION_SEED=true`.
+> The seed **deletes** every user, session and product before inserting the sample data. With `NODE_ENV=production` it refuses to run unless `ALLOW_PRODUCTION_SEED=true`.
 
 ## Scripts
 
-| Comando | Descrição |
+| Command | Description |
 |---|---|
-| `npm run dev` | Servidor de desenvolvimento (Turbopack) |
-| `npm run build` | Build de produção (inclui verificação de tipos) |
-| `npm run start` | Servidor de produção a partir do build |
-| `npm run lint` | ESLint em todo o projeto |
-| `npm run typecheck` | Verificação de tipos isolada (`tsc --noEmit`) |
-| `npm test` | Suíte de testes (Vitest, execução única) |
-| `npm run test:watch` | Testes em modo observação |
-| `npm run test:coverage` | Testes com relatório de cobertura em `coverage/` |
-| `npm run seed-prisma` | Recria os dados de exemplo (`db/seed.ts`) |
-| `npx prisma migrate dev` | Cria/aplica migrations em desenvolvimento |
+| `npm run dev` | Development server (Turbopack) |
+| `npm run build` | Production build (includes type checking) |
+| `npm run start` | Production server from the build output |
+| `npm run lint` | ESLint over the whole project |
+| `npm run typecheck` | Standalone type check (`tsc --noEmit`) |
+| `npm test` | Test suite (Vitest, single run) |
+| `npm run test:watch` | Tests in watch mode |
+| `npm run test:coverage` | Tests with a coverage report in `coverage/` |
+| `npm run seed-prisma` | Recreates the sample data (`db/seed.ts`) |
+| `npx prisma migrate dev` | Creates/applies migrations in development |
 
-## Variáveis de ambiente
+## Environment variables
 
-O modelo completo está em [`.env.example`](.env.example). O arquivo `.env` nunca deve ser versionado.
+The full template is [`.env.example`](.env.example). Never commit the `.env` file.
 
-As variáveis são validadas com Zod em `lib/env/` no carregamento dos módulos e novamente na inicialização do servidor (`instrumentation.ts`). Se uma variável indispensável estiver ausente ou inválida (ex.: `DATABASE_URL`), a aplicação não sobe e o log lista as variáveis com problema, sem exibir os valores. Configurações que só degradam recursos (ex.: segredo do Auth.js ausente) geram aviso (`getEnvWarnings`).
+Variables are validated with Zod in `lib/env/` when the modules load and again at server startup (`instrumentation.ts`). If a required variable is missing or invalid (e.g. `DATABASE_URL`), the app does not start and the log lists the offending variables without printing their values. Settings that only degrade features (e.g. a missing `AUTH_SECRET`) produce a startup **warning** (`getEnvWarnings`) instead of aborting the server; the warning is suppressed during `next build`.
 
-- `lib/env/schema.ts`: schemas e funções puras (`parseServerEnv`, `parseLogEnv`, `parsePublicEnv`, `resolveServerUrl`), testáveis de forma isolada.
-- `lib/env/server.ts`: `env` tipado e `SERVER_URL`. Uso exclusivo no servidor (`server-only`).
-- `lib/env/public.ts`: `publicEnv` com as variáveis `NEXT_PUBLIC_*`, seguro também para o cliente.
+- `lib/env/schema.ts`: schemas and pure functions (`parseServerEnv`, `parseLogEnv`, `parsePublicEnv`, `resolveServerUrl`), testable in isolation.
+- `lib/env/server.ts`: typed `env` and `SERVER_URL`. Server-only (`server-only`).
+- `lib/env/public.ts`: `publicEnv` with the `NEXT_PUBLIC_*` variables, also safe on the client.
 
-| Variável | Obrigatória | Descrição |
+| Variable | Required | Description |
 |---|---|---|
-| `DATABASE_URL` | sim | String de conexão PostgreSQL usada pela aplicação, pelo Prisma CLI e pelo seed |
-| `AUTH_SECRET` | em produção | Chave de assinatura/criptografia dos JWTs do Auth.js (`npx auth secret`). `NEXTAUTH_SECRET` é aceita como alternativa legada. Ausente em produção, gera aviso na inicialização (o catálogo continua no ar, mas o login falha) |
-| `AUTH_URL` | não | URL pública absoluta (`http`/`https`) usada pelo Auth.js. Validada quando definida. Com `trustHost: true`, o Auth.js a infere dos cabeçalhos na Vercel e atrás de proxy reverso |
-| `NEXT_PUBLIC_APP_NAME` | não | Nome exibido na interface (padrão `Prostore`) |
-| `NEXT_PUBLIC_APP_DESCRIPTION` | não | Descrição usada nos metadados |
-| `NEXT_PUBLIC_SERVER_URL` | em produção fora da Vercel | URL base para metadados. Na Vercel, usa `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL` quando ausente. `http://localhost:3000` só é usado fora de produção |
-| `LATEST_PRODUCTS_LIMIT` | não | Quantidade de produtos na home: inteiro de 1 a 50 (padrão `4`) |
-| `LOG_LEVEL` | não | `fatal`, `error`, `warn`, `info`, `debug` ou `trace` |
-| `LOG_TO_FILE` | não | `true`/`false`: grava `logs/app.log` **somente em desenvolvimento local** (padrão `true` em dev, `false` nos testes). Ignorada em produção e na Vercel |
-| `LOG_DIR` | não | Diretório do arquivo de log em desenvolvimento (padrão `./logs`) |
-| `LOG_PRETTY` | não | `true` força saída formatada no console em produção |
-| `ALLOW_PRODUCTION_SEED` | não | `true` libera o seed com `NODE_ENV=production` |
+| `DATABASE_URL` | yes | PostgreSQL connection string used by the app, the Prisma CLI and the seed |
+| `AUTH_SECRET` | in production | Key that signs/encrypts Auth.js JWTs (`npx auth secret`). `NEXTAUTH_SECRET` is accepted as a legacy alternative. When missing in production a startup warning is logged (the catalog stays up, sign-in fails) |
+| `AUTH_URL` | no | Absolute public URL (`http`/`https`) used by Auth.js. With `trustHost: true` it is inferred from the headers on Vercel and behind reverse proxies |
+| `NEXT_PUBLIC_APP_NAME` | no | Name shown in the UI (default `Prostore`) |
+| `NEXT_PUBLIC_APP_DESCRIPTION` | no | Description used in the metadata |
+| `NEXT_PUBLIC_SERVER_URL` | in production outside Vercel | Base URL for metadata. On Vercel, `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL` are used when it is missing. `http://localhost:3000` is only used outside production |
+| `LATEST_PRODUCTS_LIMIT` | no | Number of products on the home page: integer from 1 to 50 (default `4`) |
+| `LOG_LEVEL` | no | `fatal`, `error`, `warn`, `info`, `debug` or `trace` |
+| `LOG_TO_FILE` | no | `true`/`false`: writes `artefatos/logs/app.log` **in local development only** (default `true` in dev, `false` in tests). Ignored in production and on Vercel |
+| `LOG_DIR` | no | Log file directory in development (default `./artefatos/logs`, created automatically) |
+| `LOG_PRETTY` | no | `true` forces pretty console output in production |
+| `ALLOW_PRODUCTION_SEED` | no | `true` allows the seed to run with `NODE_ENV=production` |
 
-## Arquitetura
+## Architecture
 
-A aplicação é organizada em camadas com dependências unidirecionais: cada camada só conhece a camada imediatamente abaixo e os contratos compartilhados.
+The app is organized in layers with one-way dependencies: each layer only knows the layer right below it and the shared contracts.
 
 ```
- Navegador
-    │  HTTP (página, server action, rota de API)
+ Browser
+    │  HTTP (page, server action, API route)
     ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ proxy.ts           log da requisição + x-request-id                  │
+│ proxy.ts           request log + x-request-id                        │
 └──────────────────────────────────────────────────────────────────────┘
     │
     ▼
 ┌──────────────────────────────────────────────────────────────────────┐
-│ APRESENTAÇÃO       app/ (rotas, layouts, metadata, error/not-found)  │
-│                    components/shared/ (RSC + ilhas "use client")     │
+│ PRESENTATION       app/ (routes, layouts, metadata, error/not-found) │
+│                    components/shared/ (RSC + "use client" islands)   │
 └──────────────────────────────────────────────────────────────────────┘
-    │ leitura (RSC)                         │ envio de formulário
+    │ reads (RSC)                           │ form submission
     │                                       ▼
     │                ┌─────────────────────────────────────────────────┐
-    │                │ ORQUESTRAÇÃO   lib/actions/*.actions.ts         │
+    │                │ ORCHESTRATION  lib/actions/*.actions.ts         │
     │                │                ("use server" + lib/server/)     │
-    │                │ valida FormData → chama serviço → ActionState   │
+    │                │ validate FormData → call service → ActionState  │
     │                └─────────────────────────────────────────────────┘
     │                                       │
     │                                       ▼
     │                ┌─────────────────────────────────────────────────┐
-    │                │ REGRAS DE NEGÓCIO   lib/services/*.service.ts   │
-    │                │ hash/compare de senha, política de nome,        │
-    │                │ erros de domínio (ConflictError)                │◄── auth.ts
+    │                │ BUSINESS RULES  lib/services/*.service.ts       │
+    │                │ password hash/compare, naming policy,           │
+    │                │ domain errors (ConflictError)                   │◄── auth.ts
     │                └─────────────────────────────────────────────────┘   (Auth.js)
     ▼                                       │
 ┌──────────────────────────────────────────────────────────────────────┐
-│ ACESSO A DADOS     lib/data/*.queries.ts                             │
-│                    runQuery (duração/erros), select explícito,       │
-│                    "use cache", serialização Decimal/Date → string   │
+│ DATA ACCESS        lib/data/*.queries.ts                             │
+│                    runQuery (duration/errors), explicit select,      │
+│                    "use cache", Decimal/Date → string serialization  │
 └──────────────────────────────────────────────────────────────────────┘
     │
     ▼
  db/prisma.ts  →  PostgreSQL (Neon)
 
- CONTRATOS (todas as camadas): lib/validator.ts (Zod + z.infer), types/
- TRANSVERSAIS: lib/env/ (validação de ambiente), lib/logger.ts, lib/errors.ts
+ CONTRACTS (every layer): lib/validator.ts (Zod + z.infer), types/
+ CROSS-CUTTING: lib/env/ (environment validation), lib/logger.ts, lib/errors.ts
 ```
 
-| Pasta | Camada | Responsabilidade |
+| Folder | Layer | Responsibility |
 |---|---|---|
-| `app/` | Apresentação | Rotas, layouts, metadata, `loading`/`error`/`not-found`. Server Components; buscam dados só via `lib/data/` |
-| `components/shared/` | Apresentação | Componentes reutilizáveis por domínio (`form`, `feedback`, `auth`, `product`, `header`, `footer`, `navigation`) |
-| `components/ui/` | Apresentação | Primitivos shadcn/Base UI (gerados; evitar edição manual) |
-| `hooks/` | Apresentação | Hooks de cliente (`useCallbackUrl`, `useMounted`) |
-| `lib/actions/` | Orquestração | Server actions: validam entrada, chamam serviços/Auth.js e devolvem `ActionState` |
-| `lib/server/` | Orquestração | Helpers genéricos de actions (`parseFormData`, `toActionFailure`) |
-| `lib/services/` | Negócio | Regras de domínio, sem acesso direto ao Prisma |
-| `lib/data/` | Dados | Consultas/escritas Prisma, cache, paginação e serialização |
-| `lib/validator.ts`, `types/` | Contratos | Schemas Zod, tipos derivados (`z.infer`) e tipos compartilhados (`Product`, `AuthUser`, `ActionState`, `FormFieldConfig`) |
-| `lib/env/` | Transversal | Validação das variáveis de ambiente |
-| `lib/observability/`, `proxy.ts`, `instrumentation.ts` | Transversal | Logs de requisição, inicialização e erros não tratados |
-| `lib/constants/` | Transversal | Constantes, rotas (`ROUTES`, `productPath`) e configuração declarativa dos formulários |
-| `db/` | Dados | Client Prisma (singleton, adapter Neon) e seed |
-| `tests/` | — | Suíte Vitest, espelhando a estrutura do código |
+| `app/` | Presentation | Routes, layouts, metadata, `loading`/`error`/`not-found`. Server Components; fetch data through `lib/data/` only |
+| `components/shared/` | Presentation | Reusable components grouped by domain (`brand`, `form`, `feedback`, `auth`, `product`, `header`, `footer`, `navigation`) |
+| `components/ui/` | Presentation | shadcn/Base UI primitives (generated; avoid manual edits) |
+| `hooks/` | Presentation | Client hooks (`useCallbackUrl`, `useMounted`) |
+| `lib/actions/` | Orchestration | Server actions: validate input, call services/Auth.js and return an `ActionState` |
+| `lib/server/` | Orchestration | Generic action helpers (`parseFormData`, `toActionFailure`) |
+| `lib/services/` | Business | Domain rules, no direct Prisma access |
+| `lib/data/` | Data | Prisma reads/writes, caching, pagination and serialization |
+| `lib/validator.ts`, `types/` | Contracts | Zod schemas, derived types (`z.infer`) and shared types (`Product`, `AuthUser`, `ActionState`, `FormFieldConfig`) |
+| `lib/env/` | Cross-cutting | Environment variable validation |
+| `lib/observability/`, `proxy.ts`, `instrumentation.ts` | Cross-cutting | Request, startup and unhandled error logging |
+| `lib/constants/` | Cross-cutting | Constants, routes (`ROUTES`, `productPath`) and declarative form configuration |
+| `db/` | Data | Prisma client (singleton, Neon adapter) and seed |
+| `tests/` | — | Vitest suite mirroring the source tree |
+| `artefatos/` | — | Locally generated reports, logs and analyses (git-ignored) |
 
 ```
 .
 ├── app/
-│   ├── (auth)/sign-in, sign-up      # AuthPage + AuthForm + campos declarativos
-│   ├── (root)/page.tsx              # Home: produtos mais recentes (streaming + skeleton)
-│   ├── (root)/product/[slug]/       # Detalhe, metadata dinâmica e not-found próprio
-│   ├── api/auth/[...nextauth]/      # Handlers HTTP do Auth.js
+│   ├── (auth)/sign-in, sign-up      # AuthPage + AuthForm + declarative fields
+│   ├── (root)/page.tsx              # Home: newest products (streaming + skeleton)
+│   ├── (root)/product/[slug]/       # Details, dynamic metadata and its own not-found
+│   ├── api/auth/[...nextauth]/      # Auth.js HTTP handlers
 │   └── layout, error, global-error, loading, not-found
 ├── components/shared/
+│   ├── brand/                       # AppLogo
 │   ├── form/                        # ActionForm, FormField, SubmitButton, FormMessage
 │   ├── feedback/                    # EmptyState, LoadingState, ErrorState, Skeleton
 │   ├── navigation/                  # ButtonLink
 │   ├── auth/                        # AuthPage, AuthCard, AuthForm, AuthFooterLink, RedirectIfAuthenticated
-│   ├── product/                     # ProductCard, ProductList, ProductImages, ProductPrice, StockBadge, skeletons
+│   ├── product/                     # ProductCard, ProductGrid, ProductList, ProductImages, ProductPrice, StockBadge, skeletons
 │   └── header/, footer/
 ├── lib/
 │   ├── actions/user.actions.ts      # signInWithCredentials, signUpUser, signOutUser
 │   ├── services/user.service.ts     # registerUser, verifyCredentials, replaceDefaultUserName
 │   ├── data/                        # product.queries, user.queries, query (runQuery/toPagination)
 │   ├── server/action.ts             # parseFormData, toActionFailure
-│   ├── env/                         # schema (funções puras), server, public
+│   ├── env/                         # schema (pure functions), server, public
 │   ├── constants/                   # index, routes, auth-forms
-│   ├── observability/               # validação de env, início do servidor, erros
-│   ├── action-state.ts, errors.ts, format.ts, serialize.ts, logger.ts, utils.ts, validator.ts
-├── types/                           # tipos compartilhados e extensão do Auth.js
+│   ├── observability/               # env validation, server start, errors
+│   └── action-state.ts, errors.ts, format.ts, serialize.ts, logger.ts, utils.ts, validator.ts
+├── types/                           # shared types and Auth.js augmentation
 ├── auth.ts, proxy.ts, instrumentation.ts
-└── db/, prisma/, tests/
+├── db/, prisma/, tests/
+└── artefatos/                       # local only: relatorios/, logs/, analise_do_codigo/
 ```
 
-### Fronteira servidor/cliente
+### Server/client boundary
 
-Páginas, layouts e containers são Server Components. `"use client"` fica restrito aos módulos interativos: `ActionForm`, `SubmitButton`, `AuthForm`, `ProductImages`, `ModeToggle`, `ErrorState`, os `error.tsx` e os hooks. Módulos exclusivos de servidor (`auth.ts`, `db/prisma.ts`, `lib/env/server.ts`, `lib/errors.ts`, `lib/data/*`, `lib/services/*`, `lib/server/*`) importam `server-only`, o que transforma um import acidental em componente cliente em erro de build. O `lib/logger.ts` é exceção: também é carregado pelo `proxy.ts` (runtime Node.js no Next.js 16) e pelo seed (`tsx`), fora do ambiente React Server. Ele não importa `node:fs`; o diretório de log é criado pelo próprio Pino.
+Pages, layouts and containers are Server Components. `"use client"` is limited to interactive modules: `ActionForm`, `SubmitButton`, `AuthForm`, `ProductImages`, `ModeToggle`, `ErrorState`, the `error.tsx` files and the hooks. Server-only modules (`auth.ts`, `db/prisma.ts`, `lib/env/server.ts`, `lib/errors.ts`, `lib/data/*`, `lib/services/*`, `lib/server/*`) import `server-only`, which turns an accidental import from a client component into a build error. `lib/logger.ts` is the exception: it is also loaded by `proxy.ts` (Node.js runtime in Next.js 16) and by the seed (`tsx`), outside the React Server environment. It does not import `node:fs`; Pino creates the log directory itself (`mkdir: true`).
 
-### Módulos reutilizáveis
+## Reusable modules
 
-**Formulários (`components/shared/form/`).**
+**Forms (`components/shared/form/`).**
 
-| Módulo | Responsabilidade |
+| Module | Responsibility |
 |---|---|
-| `ActionForm` | Liga uma server action ao `useActionState`; renderiza campos a partir de configuração (`FormFieldConfig[]`), campos ocultos, botão, mensagem e rodapé; reaplica erros por campo e valores devolvidos pela action |
-| `FormField` | `Label + Input` com `aria-invalid`, `aria-describedby`, descrição e erro vinculados |
-| `SubmitButton` | Botão de envio com estado pendente (`useFormStatus`), `aria-busy` e rótulo alternativo |
-| `FormMessage` | Mensagem geral da action (`role="alert"` para erro, `role="status"` para sucesso) |
+| `ActionForm` | Binds a server action to `useActionState`; renders fields from configuration (`FormFieldConfig[]`), hidden fields, button, message and footer; re-applies per-field errors and values returned by the action |
+| `FormField` | `Label + Input` with linked `aria-invalid`, `aria-describedby`, description and error |
+| `SubmitButton` | Submit button with pending state (`useFormStatus`), `aria-busy` and an alternative label |
+| `FormMessage` | General action message (`role="alert"` for errors, `role="status"` for success) |
 
-Novo formulário:
+Adding a form:
 
-1. Declare o schema Zod em `lib/validator.ts` e derive os nomes dos campos (`schema.keyof().options`) e o tipo (`keyof z.infer<...>`).
-2. Declare a configuração visual dos campos (`FormFieldConfig<Campo>[]`, como em `lib/constants/auth-forms.ts`).
-3. Escreva a regra de negócio em `lib/services/` e o acesso a dados em `lib/data/`.
-4. Escreva a server action retornando `ActionState<Campo>` com `parseFormData` + `toActionFailure`.
-5. Renderize `<ActionForm action={...} fields={...} submitLabel="..." />`.
+1. Declare the Zod schema in `lib/validator.ts` and derive the field names (`schema.keyof().options`) and type (`keyof z.infer<...>`).
+2. Declare the visual field configuration (`FormFieldConfig<Field>[]`, as in `lib/constants/auth-forms.ts`).
+3. Write the business rule in `lib/services/` and the data access in `lib/data/`.
+4. Write the server action returning `ActionState<Field>` with `parseFormData` + `toActionFailure`.
+5. Render `<ActionForm action={...} fields={...} submitLabel="..." />`.
 
-**Server actions (`lib/server/action.ts`).** `parseFormData(schema, formData, fields)` lê e valida o `FormData` com Zod e, em caso de falha, devolve um `ActionState` com `fieldErrors` e os valores não sensíveis (senhas e tokens nunca voltam ao cliente). `toActionFailure(error, { log, logMessage })` relança erros de controle do Next.js (`redirect`, `notFound`), registra o erro com stack trace e devolve uma mensagem segura via `formatError`.
+**Server actions (`lib/server/action.ts`).** `parseFormData(schema, formData, fields)` reads and validates the `FormData` with Zod and, on failure, returns an `ActionState` with `fieldErrors` and the non-sensitive values (passwords and tokens are never echoed to the client). `toActionFailure(error, { log, logMessage })` rethrows Next.js control-flow errors (`redirect`, `notFound`), logs the error with its stack trace and returns a safe message through `formatError`.
 
-**Serviços (`lib/services/`).** Concentram as regras de negócio e lançam erros de domínio (`ConflictError`, com o campo afetado e mensagem segura), que as actions traduzem em `fieldErrors`. Não acessam o Prisma diretamente.
+**Services (`lib/services/`).** Hold the business rules and throw domain errors (`ConflictError`, with the offending field and a safe message), which actions translate into `fieldErrors`. They never access Prisma directly.
 
-**Consultas (`lib/data/`).** `runQuery(nome, fn, contexto, { isExpectedError })` registra a duração (`durationMs`) e falhas de cada operação (falhas esperadas, como e-mail duplicado, viram `warn` sem stack trace); `toPagination({ page, pageSize })` normaliza paginação para `skip`/`take`. As consultas de produto usam `select` explícito, `"use cache"`, `cacheLife("minutes")` e a tag `products` (para invalidação com `revalidateTag`), e devolvem `Product` serializado por `serialize()`.
+**Queries (`lib/data/`).** `runQuery(name, fn, context, { isExpectedError })` logs the duration (`durationMs`) and failures of each operation (expected failures, such as a duplicated e-mail, become `warn` without a stack trace); `toPagination({ page, pageSize })` normalizes pagination into `skip`/`take`. Product queries use an explicit `select`, `"use cache"`, `cacheLife("minutes")` and the `products` tag (for `revalidateTag` invalidation), and return a `Product` serialized by `serialize()`.
 
-**Interface.** `ButtonLink` (link com aparência de botão que preserva a semântica de link; use-o em vez de `<Button render={<Link />}>`, que adiciona `role="button"`), `EmptyState`, `LoadingState` (`role="status"`), `ErrorState` (mensagem genérica + `digest` + `retry`), `Skeleton`, `ProductListSkeleton`, `ProductDetailsSkeleton`, `StockBadge` e `ProductPrice` (valor completo anunciado a leitores de tela).
+**UI.**
 
-### Fluxos principais
+| Module | Responsibility |
+|---|---|
+| `AppLogo` | App logo with a descriptive `alt` and configurable loading priority (header, auth card and 404 page) |
+| `ButtonLink` | Link styled as a button that keeps link semantics (use it instead of `<Button render={<Link />}>`, which adds `role="button"`) |
+| `EmptyState`, `LoadingState`, `ErrorState`, `Skeleton` | Empty, loading (`role="status"`) and error states (generic message + `digest` + `retry`), plus skeleton blocks |
+| `ProductGrid` | Responsive 1-to-4 column grid shared by the product list and its skeleton |
+| `ProductCard`, `ProductList`, `ProductImages` | Card, list with empty state and gallery with accessible thumbnails (`aria-pressed`) |
+| `ProductPrice`, `StockBadge` | Price with the full amount announced to screen readers, and stock status |
+| `ProductListSkeleton`, `ProductDetailsSkeleton` | `Suspense` fallbacks for the catalog pages |
 
-**Catálogo.** A home e a página de produto renderizam os dados dentro de `<Suspense>` com skeletons, compatível com Cache Components/PPR. A página de produto gera `title`, `description` e Open Graph com `generateMetadata`, reaproveitando a mesma consulta em cache. Produto inexistente cai no `not-found.tsx` do segmento.
+## Main flows
 
-**Autenticação.**
+**Catalog.** The home and product pages render their data inside `<Suspense>` with skeletons, compatible with Cache Components/PPR. The product page builds `title`, `description` and Open Graph data with `generateMetadata`, reusing the same cached query. Unknown products fall into the segment's `not-found.tsx`.
 
-1. `AuthPage` (Server Component) redireciona usuários já autenticados e renderiza o `AuthForm`, que injeta o `callbackUrl` validado da URL.
-2. A server action (`signInWithCredentials` ou `signUpUser`) valida a entrada com `parseFormData`; o e-mail é normalizado (minúsculas, sem espaços).
-3. No cadastro, `registerUser` (serviço) gera o hash bcrypt e grava via `createUser` (dados); e-mail duplicado vira `ConflictError` e é indicado no próprio campo.
-4. `signIn("credentials")` executa `authorizeCredentials` em `auth.ts`, que valida novamente o payload e delega a `verifyCredentials` (serviço) a busca do usuário e a comparação da senha. No primeiro login, `replaceDefaultUserName` substitui o nome padrão `NO_NAME` pelo prefixo do e-mail.
-5. Os callbacks `jwt`/`session` propagam `id` e `role` para a sessão (tipados em `types/next-auth.d.ts`).
-6. O redirecionamento aceita apenas caminhos internos (`getSafeCallbackUrl`), o que evita redirecionamentos abertos.
-7. `trustHost: true` faz o Auth.js aceitar o host informado pelo proxy da Vercel (ou proxy reverso), sem exigir `AUTH_URL`.
+**Authentication.**
 
-**Header.** `UserButton` lê a sessão no servidor dentro de `<Suspense>`, mantendo o restante do layout pré-renderizável.
+1. `AuthPage` (Server Component) redirects already authenticated users and renders the `AuthForm`, which injects the validated `callbackUrl` from the URL.
+2. The server action (`signInWithCredentials` or `signUpUser`) validates the input with `parseFormData`; the e-mail is normalized (lower-cased, trimmed).
+3. On sign-up, `registerUser` (service) hashes the password with bcrypt and stores it through `createUser` (data); a duplicated e-mail becomes a `ConflictError` shown on the field itself.
+4. `signIn("credentials")` runs `authorizeCredentials` in `auth.ts`, which validates the payload again and delegates the user lookup and password comparison to `verifyCredentials` (service). On the first sign-in, `replaceDefaultUserName` replaces the default `NO_NAME` with the e-mail prefix.
+5. The `jwt`/`session` callbacks propagate `id` and `role` to the session (typed in `types/next-auth.d.ts`).
+6. Redirects accept internal paths only (`getSafeCallbackUrl`), preventing open redirects.
+7. `trustHost: true` makes Auth.js accept the host forwarded by the Vercel proxy (or a reverse proxy) without requiring `AUTH_URL`.
 
-## Testes
+**Header.** `UserButton` reads the session on the server inside `<Suspense>`, keeping the rest of the layout prerenderable.
 
-A suíte usa Vitest 5, React Testing Library e `@testing-library/jest-dom`, com ambiente `jsdom` (arquivos de servidor declaram `// @vitest-environment node`).
+## Testing
+
+The suite uses Vitest 5, React Testing Library and `@testing-library/jest-dom` with the `jsdom` environment (server files declare `// @vitest-environment node`).
 
 ```bash
-npm test                 # execução única
-npm run test:watch       # modo observação
-npm run test:coverage    # cobertura (relatório em coverage/, ignorado pelo Git)
+npm test                 # single run
+npm run test:watch       # watch mode
+npm run test:coverage    # coverage (report in coverage/, git-ignored)
 ```
 
-| Pasta | Cobertura |
+| Folder | Coverage |
 |---|---|
-| `tests/lib/` | utilitários, formatação, serialização, erros de domínio, env, schemas, logger (destinos por ambiente), helpers de action |
-| `tests/lib/data/` | paginação, `runQuery` e consultas de produto e usuário (Prisma e `next/cache` mockados) |
-| `tests/lib/services/` | regras de usuário (consultas e bcrypt mockados) |
-| `tests/lib/actions/` | server actions de autenticação (serviço e Auth.js mockados) |
-| `tests/lib/observability/` | validação de env na inicialização e log de erros sem cabeçalhos sensíveis |
-| `tests/auth.test.ts`, `tests/proxy.test.ts` | configuração do Auth.js (`trustHost`, `authorize`, callbacks) e propagação de `x-request-id` |
+| `tests/lib/` | utilities, formatting, serialization, domain errors, env, schemas, logger (targets per environment), action helpers |
+| `tests/lib/data/` | pagination, `runQuery` and product/user queries (Prisma and `next/cache` mocked) |
+| `tests/lib/services/` | user rules (queries and bcrypt mocked) |
+| `tests/lib/actions/` | authentication server actions (service and Auth.js mocked) |
+| `tests/lib/observability/` | startup env validation and error logging without sensitive headers |
+| `tests/auth.test.ts`, `tests/proxy.test.ts` | Auth.js configuration (`trustHost`, `authorize`, callbacks) and `x-request-id` propagation |
 | `tests/hooks/` | `useCallbackUrl`, `useMounted` |
-| `tests/components/` | formulários, autenticação, produto, feedback, navegação e Server Components assíncronos (invocados como função com `auth`/`connection` mockados) |
+| `tests/components/` | forms, authentication, brand, product, feedback, navigation, header/menu and async Server Components (called as functions with `auth`/`connection` mocked) |
 
-Configuração: `vitest.config.mts` resolve o alias `@/` nativamente (`resolve.tsconfigPaths`), substitui `server-only` por um módulo vazio e processa `next-auth` pelo Vite. `tests/setup.ts` registra os matchers do jest-dom e define variáveis mínimas (`DATABASE_URL` fictícia, logs só em nível `fatal` e sem arquivo). `tests/factories.ts` oferece `buildProduct()` e `buildFormData()`.
+Setup: `vitest.config.mts` resolves the `@/` alias natively (`resolve.tsconfigPaths`), replaces `server-only` with an empty module and processes `next-auth` through Vite. `tests/setup.ts` registers the jest-dom matchers and sets minimal variables (fake `DATABASE_URL`, `fatal`-only logs and no file). `tests/factories.ts` provides `buildProduct()` and `buildFormData()`.
 
-Server Components assíncronos não podem ser renderizados diretamente pelo React Testing Library; os testes os invocam como função (`render(await UserButton())`) com as APIs de requisição mockadas.
+Async Server Components cannot be rendered directly by React Testing Library; tests call them as functions (`render(await UserButton())`) with the request APIs mocked.
 
-## Logs
+## Logging
 
-O logger fica em `lib/logger.ts` (Pino) e é usado apenas no servidor. Cada módulo obtém um *child logger* com `getLogger("módulo")`, que adiciona o campo `module` (`auth`, `user.actions`, `data`, `prisma`, `http`, `server`, `seed`). O helper `measure(log, operação, fn)` registra a duração (`durationMs`, nível `debug`) e, em caso de falha, o erro com stack trace. As variáveis `LOG_*` são validadas por `parseLogEnv`.
+The logger lives in `lib/logger.ts` (Pino) and is used on the server only. Each module gets a child logger with `getLogger("module")`, which adds the `module` field (`auth`, `user.actions`, `user.service`, `data`, `prisma`, `http`, `server`, `seed`). The `measure(log, operation, fn)` helper logs the duration (`durationMs`, `debug` level) and, on failure, the error with its stack trace. The `LOG_*` variables are validated by `parseLogEnv`.
 
-### Destinos
+### Targets
 
-| Destino | Formato | Quando |
+| Target | Format | When |
 |---|---|---|
-| Console | Colorido e legível (pino-pretty) | Desenvolvimento, ou produção com `LOG_PRETTY=true` |
-| `stdout` | JSON (uma linha por evento) | Produção (Vercel, `next start`, containers) |
-| `logs/app.log` | JSON (uma linha por evento) | **Somente em desenvolvimento local**: `NODE_ENV !== "production"` e fora da Vercel (desligável com `LOG_TO_FILE=false`; desligado nos testes) |
+| Console | Colorized, human-readable (pino-pretty) | Development, or production with `LOG_PRETTY=true` |
+| `stdout` | JSON (one line per event) | Production (Vercel, `next start`, containers) |
+| `artefatos/logs/app.log` | JSON (one line per event) | **Local development only**: `NODE_ENV !== "production"` and `!process.env.VERCEL` (disable with `LOG_TO_FILE=false`; off in tests) |
 
-Em produção a aplicação nunca escreve no sistema de arquivos, o que evita `EROFS` em ambientes somente leitura; a coleta fica a cargo da plataforma (Vercel Logs, Docker, systemd). A decisão está isolada na função pura `resolveLogTargets` (`lib/logger.ts`), coberta por testes. O diretório `logs/` é criado automaticamente em desenvolvimento e está no `.gitignore`.
+In production the app never writes to the file system, which avoids `EROFS` on read-only deployments; log collection is left to the platform (Vercel Logs, Docker, systemd). The decision is isolated in the pure `resolveLogTargets` function (`lib/logger.ts`), covered by tests. The `artefatos/logs/` directory is created recursively on the first write in development and is listed in `.gitignore`.
 
-### O que é registrado
+### What is logged
 
-- **Requisições** (`proxy.ts`): método, caminho, se é prefetch ou server action, e um `requestId`. O identificador também é devolvido no cabeçalho `x-request-id`, o que permite correlacionar o log com a resposta.
-- **Início do servidor** (`instrumentation.ts`): validação das variáveis de ambiente (falha registrada como `fatal`), versão do Node.js, PID, nível de log e caminho do arquivo (`null` quando desativado).
-- **Erros não tratados** (`instrumentation.ts`, `onRequestError`): erros de renderização, rotas, server actions e proxy, com stack trace, `digest`, rota e tipo de renderização.
-- **Autenticação** (`auth`, `user.actions`, `user.service`): tentativas de login (sucesso e falha), campos que falharam na validação (sem valores), cadastro, e-mail duplicado e logout.
-- **Banco**: avisos e erros emitidos pelo Prisma.
-- **Banco de dados** (`data`): nome, parâmetros não sensíveis e duração de cada operação (`debug`); falhas esperadas como `warn`; falhas inesperadas com stack trace (`error`).
+- **Requests** (`proxy.ts`): method, path, whether it is a prefetch or a server action, and a `requestId`. The id is also returned in the `x-request-id` header so logs can be correlated with responses.
+- **Server start** (`instrumentation.ts`): environment validation (failures logged as `fatal`), Node.js version, PID, log level and file path (`null` when disabled).
+- **Unhandled errors** (`instrumentation.ts`, `onRequestError`): render, route, server action and proxy errors, with stack trace, `digest`, route and render type.
+- **Authentication** (`auth`, `user.actions`, `user.service`): sign-in attempts (success and failure), fields that failed validation (without values), sign-up, duplicated e-mail and sign-out.
+- **Database** (`data`, `prisma`): name, non-sensitive parameters and duration of each operation (`debug`); expected failures as `warn`; unexpected failures with stack trace (`error`); warnings and errors emitted by Prisma.
 
-### Proteção de dados
+### Data protection
 
-- `password`, `confirmPassword`, tokens e os cabeçalhos `cookie`/`authorization` são substituídos por `[REDACTED]`.
-- E-mails são registrados mascarados (`jo***@exemplo.com`) por meio de `maskEmail()`.
-- Mensagens de erro exibidas ao usuário passam por `formatError()` (`lib/errors.ts`), que nunca expõe detalhes internos.
+- `password`, `confirmPassword`, tokens and the `cookie`/`authorization` headers are replaced with `[REDACTED]`.
+- E-mails are logged masked (`jo***@example.com`) through `maskEmail()`.
+- Error messages shown to users go through `formatError()` (`lib/errors.ts`), which never exposes internal details.
 
-### Consultando o arquivo
-
-```bash
-tail -f logs/app.log | npx pino-pretty                   # acompanhar formatado
-grep '"level":50' logs/app.log | npx pino-pretty         # somente erros
-grep '"requestId":"<id>"' logs/app.log                   # eventos de uma requisição
-```
-
-## Convenções
-
-- Os imports usam o alias `@/` (raiz do projeto): primeiro pacotes externos, depois módulos internos.
-- Server actions ficam em `lib/actions/*.actions.ts` com `"use server"`, apenas orquestram (validação, serviço, tradução de erro) e retornam `ActionState` em vez de lançar erros para a interface.
-- Regras de negócio ficam em `lib/services/*.service.ts`; acesso ao Prisma fica em `lib/data/*.queries.ts`, sempre via `runQuery`, devolvendo objetos serializados. Páginas e componentes nunca importam `db/prisma`.
-- Tipos de formulário derivam dos schemas Zod (`z.infer`, `keyof`), nunca são redeclarados manualmente.
-- Links de navegação com aparência de botão usam `ButtonLink`.
-- Comentários de código (JSDoc e inline) são escritos em inglês.
-- Links e redirecionamentos usam `ROUTES`/`productPath()` (`lib/constants/routes.ts`), nunca strings soltas.
-- Variáveis de ambiente são lidas por `lib/env/*`, nunca diretamente via `process.env` nos módulos da aplicação.
-- Código que depende de Node.js ou do Prisma não deve ser importado por componentes `"use client"` (protegido por `server-only`).
-- Testes ficam em `tests/`, espelhando a estrutura do código.
-- Os componentes em `components/ui/` são gerados pelo shadcn; customizações ficam em `components/shared/`.
-- Componentes que leem cookies, cabeçalhos ou a sessão devem ficar dentro de `<Suspense>` e chamar `await connection()` antes de usar APIs não determinísticas (exigência de Cache Components).
-
-## Banco de dados
+### Reading the file
 
 ```bash
-npx prisma migrate dev --name <descricao>   # nova migration em desenvolvimento
-npx prisma migrate deploy                   # aplicar migrations em produção
-npx prisma studio                           # inspecionar dados
+tail -f artefatos/logs/app.log | npx pino-pretty            # follow, formatted
+grep '"level":50' artefatos/logs/app.log | npx pino-pretty  # errors only
+grep '"requestId":"<id>"' artefatos/logs/app.log            # events of one request
 ```
 
-O client é gerado em `lib/generated/prisma` (ignorado pelo Git) a cada `npm install`.
+## Local artifacts (`artefatos/`)
+
+Everything generated locally during development lives in a single folder that is listed in `.gitignore` (like `coverage/` and `.vercel/`) and never pushed to the remote repository:
+
+| Folder | Content |
+|---|---|
+| `artefatos/relatorios/` | Field journals and audit/execution reports, numbered chronologically (`NN-description-YYYY-MM-DD.md`) |
+| `artefatos/logs/` | Pino `app.log` in local development |
+| `artefatos/analise_do_codigo/` | Technical dossier of the source code |
+
+File names use lower-case ASCII, hyphens or underscores only. ESLint ignores the folder.
+
+## Conventions
+
+- Imports use the `@/` alias (project root): external packages first, then internal modules.
+- Server actions live in `lib/actions/*.actions.ts` with `"use server"`, only orchestrate (validation, service, error translation) and return an `ActionState` instead of throwing to the UI.
+- Business rules live in `lib/services/*.service.ts`; Prisma access lives in `lib/data/*.queries.ts`, always through `runQuery`, returning serialized objects. Pages and components never import `db/prisma`.
+- Form types are derived from the Zod schemas (`z.infer`, `keyof`), never redeclared by hand.
+- Navigation links styled as buttons use `ButtonLink`; the logo uses `AppLogo`; product grids use `ProductGrid`.
+- Code comments (JSDoc and inline) are written in English.
+- Links and redirects use `ROUTES`/`productPath()` (`lib/constants/routes.ts`), never loose strings.
+- Environment variables are read through `lib/env/*`, never directly from `process.env` in app modules.
+- Code that depends on Node.js or Prisma must not be imported by `"use client"` components (guarded by `server-only`).
+- Tests live in `tests/`, mirroring the source tree.
+- Components in `components/ui/` are generated by shadcn; customizations go in `components/shared/`.
+- Components that read cookies, headers or the session must sit inside `<Suspense>` and call `await connection()` before using non-deterministic APIs (a Cache Components requirement).
+
+## Database
+
+```bash
+npx prisma migrate dev --name <description>   # new migration in development
+npx prisma migrate deploy                     # apply migrations in production
+npx prisma studio                             # inspect data
+```
+
+The client is generated into `lib/generated/prisma` (git-ignored) on every `npm install`.
