@@ -64,18 +64,6 @@ export const serverEnvSchema = z
 
         LATEST_PRODUCTS_LIMIT: z.coerce.number().int().positive().max(50).default(4),
     })
-    .superRefine((env, ctx) => {
-        const isRuntimeProduction =
-            env.NODE_ENV === "production" && env.NEXT_PHASE !== PRODUCTION_BUILD_PHASE;
-
-        if (isRuntimeProduction && !env.AUTH_SECRET && !env.NEXTAUTH_SECRET) {
-            ctx.addIssue({
-                code: "custom",
-                path: ["AUTH_SECRET"],
-                message: "AUTH_SECRET (or legacy NEXTAUTH_SECRET) is required in production.",
-            });
-        }
-    })
     .transform((env) => ({
         ...env,
         isProduction: env.NODE_ENV === "production",
@@ -83,6 +71,23 @@ export const serverEnvSchema = z
     }));
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+/**
+ * Configurações que não impedem a aplicação de servir páginas, mas degradam
+ * funcionalidades (ex.: sem segredo, o login falha). São registradas como
+ * aviso na inicialização em vez de interromper o servidor, para que um
+ * ajuste pendente no provedor não derrube o catálogo público.
+ */
+export function getEnvWarnings(env: ServerEnv): string[] {
+    const warnings: string[] = [];
+    const isRuntimeProduction = env.isProduction && env.NEXT_PHASE !== PRODUCTION_BUILD_PHASE;
+
+    if (isRuntimeProduction && !env.AUTH_SECRET && !env.NEXTAUTH_SECRET) {
+        warnings.push("AUTH_SECRET (or legacy NEXTAUTH_SECRET) is not set: authentication will fail in production.");
+    }
+
+    return warnings;
+}
 
 /** Formata os problemas de validação em uma mensagem legível, sem expor valores. */
 export function formatEnvIssues(error: z.ZodError): string {

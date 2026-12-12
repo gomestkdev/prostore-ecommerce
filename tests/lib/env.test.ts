@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
     DEFAULT_APP_DESCRIPTION,
     DEFAULT_APP_NAME,
+    getEnvWarnings,
     parseLogEnv,
     parsePublicEnv,
     parseServerEnv,
@@ -37,26 +38,37 @@ describe("parseServerEnv", () => {
         );
     });
 
-    it("exige segredo de autenticação em produção", () => {
-        expect(() => parseServerEnv({ DATABASE_URL, NODE_ENV: "production" })).toThrow(/AUTH_SECRET/);
-        expect(parseServerEnv({ DATABASE_URL, NODE_ENV: "production", AUTH_SECRET: "s" }).isProduction).toBe(
-            true
-        );
-        expect(() =>
-            parseServerEnv({ DATABASE_URL, NODE_ENV: "production", NEXTAUTH_SECRET: "legacy" })
-        ).not.toThrow();
-    });
-
-    it("não exige o segredo durante o next build", () => {
-        expect(() =>
-            parseServerEnv({ DATABASE_URL, NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })
-        ).not.toThrow();
+    it("aceita produção sem segredo (tratado como aviso, não como falha)", () => {
+        expect(parseServerEnv({ DATABASE_URL, NODE_ENV: "production" }).isProduction).toBe(true);
     });
 
     it("não expõe valores na mensagem de erro", () => {
         expect(() => parseServerEnv({ DATABASE_URL: "mysql://secret-password@host" })).toThrow(
             expect.objectContaining({ message: expect.not.stringContaining("secret-password") })
         );
+    });
+});
+
+describe("getEnvWarnings", () => {
+    it("avisa sobre segredo ausente em produção", () => {
+        const env = parseServerEnv({ DATABASE_URL, NODE_ENV: "production" });
+        expect(getEnvWarnings(env)).toEqual([expect.stringMatching(/AUTH_SECRET/)]);
+    });
+
+    it("não avisa com AUTH_SECRET ou NEXTAUTH_SECRET", () => {
+        expect(getEnvWarnings(parseServerEnv({ DATABASE_URL, NODE_ENV: "production", AUTH_SECRET: "s" }))).toEqual([]);
+        expect(
+            getEnvWarnings(parseServerEnv({ DATABASE_URL, NODE_ENV: "production", NEXTAUTH_SECRET: "l" }))
+        ).toEqual([]);
+    });
+
+    it("não avisa durante o next build nem fora de produção", () => {
+        expect(
+            getEnvWarnings(
+                parseServerEnv({ DATABASE_URL, NODE_ENV: "production", NEXT_PHASE: "phase-production-build" })
+            )
+        ).toEqual([]);
+        expect(getEnvWarnings(parseServerEnv({ DATABASE_URL }))).toEqual([]);
     });
 });
 

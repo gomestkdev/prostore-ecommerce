@@ -62,7 +62,7 @@ Usuários criados pelo seed (somente para desenvolvimento):
 
 O modelo completo está em [`.env.example`](.env.example). O arquivo `.env` nunca deve ser versionado.
 
-As variáveis são validadas com Zod em `lib/env/` no carregamento dos módulos e novamente na inicialização do servidor (`instrumentation.ts`). Se a configuração for inválida, a aplicação não sobe e o log lista as variáveis com problema, sem exibir os valores.
+As variáveis são validadas com Zod em `lib/env/` no carregamento dos módulos e novamente na inicialização do servidor (`instrumentation.ts`). Se uma variável indispensável estiver ausente ou inválida (ex.: `DATABASE_URL`), a aplicação não sobe e o log lista as variáveis com problema, sem exibir os valores. Configurações que só degradam recursos (ex.: segredo do Auth.js ausente) geram aviso (`getEnvWarnings`).
 
 - `lib/env/schema.ts`: schemas e funções puras (`parseServerEnv`, `parseLogEnv`, `parsePublicEnv`, `resolveServerUrl`), testáveis de forma isolada.
 - `lib/env/server.ts`: `env` tipado e `SERVER_URL`. Uso exclusivo no servidor (`server-only`).
@@ -71,7 +71,7 @@ As variáveis são validadas com Zod em `lib/env/` no carregamento dos módulos 
 | Variável | Obrigatória | Descrição |
 |---|---|---|
 | `DATABASE_URL` | sim | String de conexão PostgreSQL usada pela aplicação, pelo Prisma CLI e pelo seed |
-| `AUTH_SECRET` | em produção | Chave de assinatura/criptografia dos JWTs do Auth.js (`npx auth secret`). `NEXTAUTH_SECRET` é aceita como alternativa legada. Não é exigida durante o `next build` |
+| `AUTH_SECRET` | em produção | Chave de assinatura/criptografia dos JWTs do Auth.js (`npx auth secret`). `NEXTAUTH_SECRET` é aceita como alternativa legada. Ausente em produção, gera aviso na inicialização (o catálogo continua no ar, mas o login falha) |
 | `AUTH_URL` | fora da Vercel | URL pública usada pelo Auth.js para montar redirects |
 | `NEXT_PUBLIC_APP_NAME` | não | Nome exibido na interface (padrão `Prostore`) |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | não | Descrição usada nos metadados |

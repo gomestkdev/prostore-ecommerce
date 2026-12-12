@@ -1,5 +1,5 @@
 import type { Instrumentation } from "next";
-import { parseServerEnv } from "@/lib/env/schema";
+import { getEnvWarnings, parseServerEnv } from "@/lib/env/schema";
 import { LOG_FILE_PATH, getLogger, logger } from "@/lib/logger";
 
 /**
@@ -12,13 +12,17 @@ const log = getLogger("server");
 type RequestErrorArgs = Parameters<Instrumentation.onRequestError>;
 
 /**
- * Valida as variáveis de ambiente na inicialização do servidor. Em caso de
- * falha, registra a lista de variáveis inválidas (sem valores) e interrompe
- * a inicialização.
+ * Valida as variáveis de ambiente na inicialização do servidor. Variáveis
+ * inválidas ou ausentes que impedem o funcionamento (ex.: `DATABASE_URL`)
+ * interrompem a inicialização; configurações que apenas degradam recursos
+ * são registradas como aviso.
  */
 export function validateEnvironment(): void {
     try {
-        parseServerEnv(process.env);
+        const env = parseServerEnv(process.env);
+        for (const warning of getEnvWarnings(env)) {
+            log.warn(warning);
+        }
     } catch (error) {
         log.fatal({ err: error }, "Environment validation failed");
         throw error;
