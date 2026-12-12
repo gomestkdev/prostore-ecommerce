@@ -7,17 +7,14 @@ export { cn } from "cn";
 
 const DEFAULT_CALLBACK_URL = "/";
 
-/**
- * Converte um valor serializável em objeto literal (remove protótipos e
- * instâncias como `Decimal`). Observação: datas são convertidas em string ISO.
- */
-export function convertToPlainObject<T>(value: T): T {
-    return JSON.parse(JSON.stringify(value));
-}
-
-export function formatNumberWithDecimal(num: number): string {
-    const [int, decimal = ""] = num.toString().split(".");
-    return `${int}.${decimal.padEnd(2, "0")}`;
+function hasControlCharacters(value: string): boolean {
+    for (let index = 0; index < value.length; index++) {
+        const code = value.charCodeAt(index);
+        if (code <= 0x1f || code === 0x7f) {
+            return true;
+        }
+    }
+    return false;
 }
 
 /**
@@ -32,6 +29,12 @@ export function getSafeCallbackUrl(value: unknown, fallback = DEFAULT_CALLBACK_U
 
     const secondChar = value.charAt(1);
     if (secondChar === "/" || secondChar === "\\") {
+        return fallback;
+    }
+
+    // Caracteres de controle podem ser descartados pelo navegador, transformando
+    // "/\t/host" em "//host".
+    if (hasControlCharacters(value)) {
         return fallback;
     }
 

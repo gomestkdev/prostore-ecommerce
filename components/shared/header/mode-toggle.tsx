@@ -1,6 +1,5 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { MoonIcon, SunIcon, SunMoon } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,20 +12,13 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useMounted } from "@/hooks/use-mounted";
 
 const THEMES = [
     { value: "light", label: "Light", Icon: SunIcon },
     { value: "dark", label: "Dark", Icon: MoonIcon },
     { value: "system", label: "System", Icon: SunMoon },
 ] as const;
-
-function useMounted() {
-    return useSyncExternalStore(
-        () => () => {},
-        () => true,
-        () => false
-    );
-}
 
 export default function ModeToggle() {
     const mounted = useMounted();
@@ -45,6 +37,7 @@ export default function ModeToggle() {
                     <Button
                         variant={"ghost"}
                         size={"icon"}
+                        aria-label={"Change theme"}
                         className={"focus-visible:ring-0 focus-visible:ring-offset-0 cursor-pointer"}
                     />
                 }

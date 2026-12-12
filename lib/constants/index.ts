@@ -1,12 +1,12 @@
-import type { AuthActionState } from "@/types";
+import { publicEnv } from "@/lib/env/public";
 
-export const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "Prostore";
-export const APP_DESCRIPTION =
-    process.env.NEXT_PUBLIC_APP_DESCRIPTION || "A modern ecommerce store built with Next.js";
-export const SERVER_URL =
-    process.env.NEXT_PUBLIC_SERVER_URL || "http://localhost:3000";
-export const LATEST_PRODUCTS_LIMIT =
-    Number(process.env.LATEST_PRODUCTS_LIMIT) || 4;
+/**
+ * Constantes da aplicação seguras para servidor e cliente.
+ * Valores que dependem de variáveis privadas ficam em `lib/env/server.ts`.
+ */
+
+export const APP_NAME = publicEnv.APP_NAME;
+export const APP_DESCRIPTION = publicEnv.APP_DESCRIPTION;
 
 /** Custo do hash bcrypt (2^n iterações). */
 export const BCRYPT_SALT_ROUNDS = 10;
@@ -18,19 +18,7 @@ export const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
 export const DEFAULT_USER_NAME = "NO_NAME";
 export const DEFAULT_USER_ROLE = "user";
 
-export const initialAuthActionState: AuthActionState = {
-    success: false,
-    message: "",
-};
+/** Quantidade de cards de produto carregados com prioridade (acima da dobra). */
+export const ABOVE_THE_FOLD_PRODUCTS = 4;
 
-export const signInDefaultValues = {
-    email: "",
-    password: "",
-};
-
-export const signUpDefaultValues = {
-    name: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-};
+export { ROUTES, productPath } from "@/lib/constants/routes";

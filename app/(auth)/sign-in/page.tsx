@@ -1,10 +1,11 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import AuthCard from "@/components/shared/auth/auth-card";
-import RedirectIfAuthenticated, {
-    type AuthPageSearchParams,
-} from "@/components/shared/auth/redirect-if-authenticated";
-import CredentialsSignInForm from "@/app/(auth)/sign-in/credentials-signin-form";
+import AuthFooterLink from "@/components/shared/auth/auth-footer-link";
+import AuthForm from "@/components/shared/auth/auth-form";
+import AuthPage from "@/components/shared/auth/auth-page";
+import type { AuthPageSearchParams } from "@/components/shared/auth/redirect-if-authenticated";
+import { signInWithCredentials } from "@/lib/actions/user.actions";
+import { SIGN_IN_FIELDS } from "@/lib/constants/auth-forms";
+import { ROUTES } from "@/lib/constants/routes";
 
 export const metadata: Metadata = {
     title: "Sign In",
@@ -16,12 +17,16 @@ type SignInPageProps = {
 
 export default function SignInPage({ searchParams }: SignInPageProps) {
     return (
-        <AuthCard title="Sign In" description="Sign in to your account">
-            <Suspense fallback={<CredentialsSignInForm />}>
-                <RedirectIfAuthenticated searchParams={searchParams}>
-                    <CredentialsSignInForm />
-                </RedirectIfAuthenticated>
-            </Suspense>
-        </AuthCard>
+        <AuthPage title="Sign In" description="Sign in to your account" searchParams={searchParams}>
+            <AuthForm
+                action={signInWithCredentials}
+                fields={SIGN_IN_FIELDS}
+                submitLabel="Sign In"
+                pendingLabel="Signing In..."
+                footer={
+                    <AuthFooterLink prompt="Don't have an account?" href={ROUTES.signUp} label="Sign Up" />
+                }
+            />
+        </AuthPage>
     );
 }

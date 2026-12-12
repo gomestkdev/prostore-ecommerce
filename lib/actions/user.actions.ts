@@ -1,38 +1,44 @@
 "use server";
 
-import { unstable_rethrow } from "next/navigation";
 import { AuthError } from "next-auth";
+import { unstable_rethrow } from "next/navigation";
 import { hash } from "bcrypt-ts-edge";
 import prisma from "@/db/prisma";
 import { signIn, signOut } from "@/auth";
+import { actionFailure, actionSuccess } from "@/lib/action-state";
 import { BCRYPT_SALT_ROUNDS } from "@/lib/constants";
 import { formatError, isUniqueConstraintError } from "@/lib/errors";
-import { logger, maskEmail } from "@/lib/logger";
+import { getLogger, maskEmail } from "@/lib/logger";
+import { parseFormData, toActionFailure } from "@/lib/server/action";
 import { getSafeCallbackUrl } from "@/lib/utils";
 import { signInFormSchema, signUpFormSchema } from "@/lib/validator";
-import type { AuthActionState } from "@/types";
+import type { ActionState } from "@/types";
 
-const log = logger.child({ module: "user.actions" });
+const log = getLogger("user.actions");
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password.";
 
+const SIGN_IN_FIELDS = ["email", "password"] as const;
+const SIGN_UP_FIELDS = ["name", "email", "password", "confirmPassword"] as const;
+
+export type SignInField = (typeof SIGN_IN_FIELDS)[number];
+export type SignUpField = (typeof SIGN_UP_FIELDS)[number];
+
 export async function signInWithCredentials(
-    _prevState: AuthActionState,
+    _prevState: ActionState<SignInField>,
     formData: FormData
-): Promise<AuthActionState> {
-    const parsed = signInFormSchema.safeParse({
-        email: formData.get("email"),
-        password: formData.get("password"),
-    });
+): Promise<ActionState<SignInField>> {
+    const parsed = parseFormData(signInFormSchema, formData, SIGN_IN_FIELDS);
 
     if (!parsed.success) {
-        const message = parsed.error.issues[0]?.message ?? INVALID_CREDENTIALS_MESSAGE;
-        log.warn({ reason: message }, "Sign-in validation failed");
-        return { success: false, message };
+        log.warn({ fields: Object.keys(parsed.state.fieldErrors ?? {}) }, "Sign-in validation failed");
+        return parsed.state;
     }
 
+    const { email } = parsed.data;
     const redirectTo = getSafeCallbackUrl(formData.get("callbackUrl"));
-    const maskedEmail = maskEmail(parsed.data.email);
+    const maskedEmail = maskEmail(email);
+    const values = { email };
 
     try {
         log.debug({ email: maskedEmail, redirectTo }, "Credentials sign-in requested");
@@ -40,17 +46,21 @@ export async function signInWithCredentials(
         // Em caso de sucesso, `signIn` lança um redirect (repassado por `unstable_rethrow`).
         await signIn("credentials", { ...parsed.data, redirectTo });
 
-        return { success: true, message: "Signed in successfully." };
+        return actionSuccess("Signed in successfully.");
     } catch (error) {
         unstable_rethrow(error);
 
         if (error instanceof AuthError) {
             log.warn({ email: maskedEmail, type: error.type }, "Credentials sign-in rejected");
-            return { success: false, message: INVALID_CREDENTIALS_MESSAGE };
+            return actionFailure(INVALID_CREDENTIALS_MESSAGE, { values });
         }
 
-        log.error({ err: error, email: maskedEmail }, "Unexpected error during sign-in");
-        return { success: false, message: formatError(error) };
+        return toActionFailure(error, {
+            log,
+            logMessage: "Unexpected error during sign-in",
+            context: { email: maskedEmail },
+            values,
+        });
     }
 }
 
@@ -60,25 +70,20 @@ export async function signOutUser(): Promise<void> {
 }
 
 export async function signUpUser(
-    _prevState: AuthActionState,
+    _prevState: ActionState<SignUpField>,
     formData: FormData
-): Promise<AuthActionState> {
-    const parsed = signUpFormSchema.safeParse({
-        name: formData.get("name"),
-        email: formData.get("email"),
-        password: formData.get("password"),
-        confirmPassword: formData.get("confirmPassword"),
-    });
+): Promise<ActionState<SignUpField>> {
+    const parsed = parseFormData(signUpFormSchema, formData, SIGN_UP_FIELDS);
 
     if (!parsed.success) {
-        const message = formatError(parsed.error);
-        log.warn({ reason: message }, "Sign-up validation failed");
-        return { success: false, message };
+        log.warn({ fields: Object.keys(parsed.state.fieldErrors ?? {}) }, "Sign-up validation failed");
+        return parsed.state;
     }
 
     const { name, email, password } = parsed.data;
     const redirectTo = getSafeCallbackUrl(formData.get("callbackUrl"));
     const maskedEmail = maskEmail(email);
+    const values = { name, email };
 
     try {
         const hashedPassword = await hash(password, BCRYPT_SALT_ROUNDS);
@@ -93,16 +98,21 @@ export async function signUpUser(
         // Em caso de sucesso, `signIn` lança um redirect (repassado por `unstable_rethrow`).
         await signIn("credentials", { email, password, redirectTo });
 
-        return { success: true, message: "User registered successfully!" };
+        return actionSuccess("User registered successfully!");
     } catch (error) {
         unstable_rethrow(error);
 
         if (isUniqueConstraintError(error)) {
             log.warn({ email: maskedEmail }, "Sign-up rejected: e-mail already registered");
-        } else {
-            log.error({ err: error, email: maskedEmail }, "Sign-up failed");
+            const message = formatError(error);
+            return actionFailure(message, { values, fieldErrors: { email: [message] } });
         }
 
-        return { success: false, message: formatError(error) };
+        return toActionFailure(error, {
+            log,
+            logMessage: "Sign-up failed",
+            context: { email: maskedEmail },
+            values,
+        });
     }
 }

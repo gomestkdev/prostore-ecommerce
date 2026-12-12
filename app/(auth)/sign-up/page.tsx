@@ -1,10 +1,11 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
-import AuthCard from "@/components/shared/auth/auth-card";
-import RedirectIfAuthenticated, {
-    type AuthPageSearchParams,
-} from "@/components/shared/auth/redirect-if-authenticated";
-import SignUpForm from "@/app/(auth)/sign-up/sign-up-form";
+import AuthFooterLink from "@/components/shared/auth/auth-footer-link";
+import AuthForm from "@/components/shared/auth/auth-form";
+import AuthPage from "@/components/shared/auth/auth-page";
+import type { AuthPageSearchParams } from "@/components/shared/auth/redirect-if-authenticated";
+import { signUpUser } from "@/lib/actions/user.actions";
+import { SIGN_UP_FIELDS } from "@/lib/constants/auth-forms";
+import { ROUTES } from "@/lib/constants/routes";
 
 export const metadata: Metadata = {
     title: "Sign Up",
@@ -16,12 +17,20 @@ type SignUpPageProps = {
 
 export default function SignUpPage({ searchParams }: SignUpPageProps) {
     return (
-        <AuthCard title="Create Account" description="Enter your information below to sign up">
-            <Suspense fallback={<SignUpForm />}>
-                <RedirectIfAuthenticated searchParams={searchParams}>
-                    <SignUpForm />
-                </RedirectIfAuthenticated>
-            </Suspense>
-        </AuthCard>
+        <AuthPage
+            title="Create Account"
+            description="Enter your information below to sign up"
+            searchParams={searchParams}
+        >
+            <AuthForm
+                action={signUpUser}
+                fields={SIGN_UP_FIELDS}
+                submitLabel="Sign Up"
+                pendingLabel="Submitting..."
+                footer={
+                    <AuthFooterLink prompt="Already have an account?" href={ROUTES.signIn} label="Sign In" />
+                }
+            />
+        </AuthPage>
     );
 }

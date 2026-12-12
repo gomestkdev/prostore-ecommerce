@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, ROUTES } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 import Logo from "@/public/images/logo.svg";
 
@@ -22,7 +22,7 @@ export default function NotFoundPage() {
                 <Button
                     variant={"outline"}
                     nativeButton={ false }
-                    render={ <Link href={"/"} /> }
+                    render={ <Link href={ ROUTES.home } /> }
                 >
                     Back To Home
                 </Button>

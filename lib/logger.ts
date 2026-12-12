@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import pino, { type DestinationStream, type Level, type Logger, type StreamEntry } from "pino";
 import pretty from "pino-pretty";
+import { parseLogEnv } from "@/lib/env/schema";
 
 /**
  * Logger estruturado da aplicação (Pino).
@@ -16,30 +17,21 @@ import pretty from "pino-pretty";
  * Campos sensíveis (senhas, tokens, cookies e cabeçalho de autorização)
  * são substituídos por `[REDACTED]` antes de qualquer escrita.
  *
- * Uso exclusivo no servidor (depende de `node:fs`).
+ * Uso exclusivo no servidor (depende de `node:fs`). Não importa
+ * `server-only` porque também é usado por scripts executados fora do
+ * Next.js (ex.: `db/seed.ts`) e pelo `proxy.ts`.
  */
 
-const LOG_LEVELS: readonly Level[] = ["fatal", "error", "warn", "info", "debug", "trace"];
+const logEnv = parseLogEnv(process.env);
+const isProduction = logEnv.NODE_ENV === "production";
+const isTest = logEnv.NODE_ENV === "test";
 
-const isProduction = process.env.NODE_ENV === "production";
+const level: Level = logEnv.LOG_LEVEL ?? (isProduction ? "info" : "debug");
 
-function resolveLevel(): Level {
-    const configured = process.env.LOG_LEVEL?.toLowerCase();
-    if (configured && (LOG_LEVELS as readonly string[]).includes(configured)) {
-        return configured as Level;
-    }
-    return isProduction ? "info" : "debug";
-}
+/** Arquivo habilitado por padrão, exceto na Vercel (FS somente leitura) e nos testes. */
+const fileLoggingEnabled = logEnv.LOG_TO_FILE ?? (!logEnv.VERCEL && !isTest);
 
-function isFileLoggingEnabled(): boolean {
-    if (process.env.LOG_TO_FILE !== undefined) {
-        return process.env.LOG_TO_FILE === "true";
-    }
-    return !process.env.VERCEL;
-}
-
-const level = resolveLevel();
-const logDirectory = process.env.LOG_DIR ?? path.join(process.cwd(), "logs");
+const logDirectory = logEnv.LOG_DIR ?? path.join(process.cwd(), "logs");
 export const LOG_FILE_PATH = path.join(logDirectory, "app.log");
 
 const REDACTED_PATHS = [
@@ -58,7 +50,7 @@ const REDACTED_PATHS = [
 ];
 
 function createConsoleStream(): DestinationStream {
-    if (isProduction && process.env.LOG_PRETTY !== "true") {
+    if (isProduction && !logEnv.LOG_PRETTY) {
         return pino.destination({ dest: 1, sync: true });
     }
 
@@ -71,7 +63,7 @@ function createConsoleStream(): DestinationStream {
 }
 
 function createFileStream(): DestinationStream | null {
-    if (!isFileLoggingEnabled()) {
+    if (!fileLoggingEnabled) {
         return null;
     }
 
@@ -100,7 +92,7 @@ function createLogger(): Logger {
             level,
             base: {
                 app: "prostore",
-                env: process.env.NODE_ENV ?? "development",
+                env: logEnv.NODE_ENV,
             },
             timestamp: pino.stdTimeFunctions.isoTime,
             redact: { paths: REDACTED_PATHS, censor: "[REDACTED]" },
@@ -120,6 +112,39 @@ export const logger: Logger = globalForLogger.appLogger ?? createLogger();
 
 if (!isProduction) {
     globalForLogger.appLogger = logger;
+}
+
+/** Logger filho identificado pelo módulo de origem (campo `module`). */
+export function getLogger(module: string): Logger {
+    return logger.child({ module });
+}
+
+/**
+ * Executa `operation` registrando a duração (`durationMs`) em nível debug e,
+ * em caso de falha, o erro com stack trace em nível error. O erro é relançado.
+ */
+export async function measure<T>(
+    log: Logger,
+    operation: string,
+    fn: () => Promise<T>,
+    context: Record<string, unknown> = {}
+): Promise<T> {
+    const startedAt = performance.now();
+
+    try {
+        const result = await fn();
+        log.debug(
+            { ...context, operation, durationMs: Math.round(performance.now() - startedAt) },
+            `${operation} completed`
+        );
+        return result;
+    } catch (error) {
+        log.error(
+            { ...context, operation, durationMs: Math.round(performance.now() - startedAt), err: error },
+            `${operation} failed`
+        );
+        throw error;
+    }
 }
 
 /**

@@ -13,7 +13,7 @@ export default async function Footer() {
 
     return (
         <footer className={"border-t p-5 flex-center"}>
-            { currentYear } | { APP_NAME }. All rights Reserved.
+            { currentYear } | { APP_NAME }. All rights reserved.
         </footer>
     );
 }

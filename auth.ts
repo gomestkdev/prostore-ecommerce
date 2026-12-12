@@ -1,3 +1,4 @@
+import "server-only";
 import NextAuth, { type NextAuthConfig } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import { PrismaAdapter } from "@auth/prisma-adapter";
@@ -6,12 +7,13 @@ import prisma from "@/db/prisma";
 import {
     DEFAULT_USER_NAME,
     DEFAULT_USER_ROLE,
+    ROUTES,
     SESSION_MAX_AGE_SECONDS,
 } from "@/lib/constants";
-import { logger, maskEmail } from "@/lib/logger";
+import { getLogger, maskEmail } from "@/lib/logger";
 import { signInFormSchema } from "@/lib/validator";
 
-const log = logger.child({ module: "auth" });
+const log = getLogger("auth");
 
 /**
  * O client Prisma usa `$extends` (campos `price`/`rating` como string), o que
@@ -23,8 +25,8 @@ type PrismaAdapterClient = Parameters<typeof PrismaAdapter>[0];
 
 export const config = {
     pages: {
-        signIn: "/sign-in",
-        error: "/sign-in",
+        signIn: ROUTES.signIn,
+        error: ROUTES.signIn,
     },
     session: {
         strategy: "jwt",

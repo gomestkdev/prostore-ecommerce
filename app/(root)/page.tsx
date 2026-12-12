@@ -1,19 +1,17 @@
 import { Suspense } from "react";
 import ProductList from "@/components/shared/product/product-list";
-import { getLatestProducts } from "@/lib/actions/product.actions";
-import { LATEST_PRODUCTS_LIMIT } from "@/lib/constants";
+import { ProductListSkeleton } from "@/components/shared/product/product-skeletons";
+import { getLatestProducts } from "@/lib/data/product.queries";
 
 async function LatestProducts() {
     const latestProducts = await getLatestProducts();
 
-    return (
-        <ProductList data={ latestProducts } title={"Newest Arrivals"} limit={ LATEST_PRODUCTS_LIMIT } />
-    );
+    return <ProductList data={ latestProducts } title={"Newest Arrivals"} />;
 }
 
 export default function Homepage() {
     return (
-        <Suspense fallback={ <p>Loading...</p> }>
+        <Suspense fallback={ <ProductListSkeleton /> }>
             <LatestProducts />
         </Suspense>
     );

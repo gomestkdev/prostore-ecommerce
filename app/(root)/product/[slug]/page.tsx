@@ -1,19 +1,40 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import ProductPrice from "@/components/shared/product/product-price";
 import ProductImages from "@/components/shared/product/product-images";
-import { getProductBySlug } from "@/lib/actions/product.actions";
+import ProductPrice from "@/components/shared/product/product-price";
+import { ProductDetailsSkeleton } from "@/components/shared/product/product-skeletons";
+import StockBadge from "@/components/shared/product/stock-badge";
+import { getProductBySlug } from "@/lib/data/product.queries";
 
 type ProductPageProps = {
     params: Promise<{ slug: string }>;
 };
 
+export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
+    const { slug } = await params;
+    const product = await getProductBySlug(slug);
+
+    if (!product) {
+        return { title: "Product not found" };
+    }
+
+    return {
+        title: product.name,
+        description: product.description,
+        openGraph: {
+            title: product.name,
+            description: product.description,
+            images: product.images.slice(0, 1),
+        },
+    };
+}
+
 export default function ProductDetailsPage({ params }: ProductPageProps) {
     return (
-        <Suspense fallback={ <div className={"p-5"}>Loading product...</div> }>
+        <Suspense fallback={ <ProductDetailsSkeleton /> }>
             <ProductDetailsContent params={ params } />
         </Suspense>
     );
@@ -27,7 +48,6 @@ async function ProductDetailsContent({ params }: ProductPageProps) {
         notFound();
     }
 
-    const price = Number(product.price);
     const inStock = product.stock > 0;
 
     return (
@@ -44,12 +64,12 @@ async function ProductDetailsContent({ params }: ProductPageProps) {
                 </p>
 
                 <ProductPrice
-                    value={ price }
+                    value={ product.price }
                     className={"w-fit rounded-full bg-green-100 text-green-800 px-5 py-2"}
                 />
 
                 <div className={"mt-4 space-y-2"}>
-                    <p className={"font-semibold"}>Description</p>
+                    <h2 className={"font-semibold"}>Description</h2>
                     <p>{ product.description }</p>
                 </div>
             </div>
@@ -58,16 +78,12 @@ async function ProductDetailsContent({ params }: ProductPageProps) {
                 <CardContent className={"p-4 space-y-3"}>
                     <div className={"flex justify-between"}>
                         <span>Price</span>
-                        <ProductPrice value={ price } />
+                        <ProductPrice value={ product.price } />
                     </div>
 
                     <div className={"flex justify-between"}>
                         <span>Status</span>
-                        { inStock ? (
-                            <Badge variant={"outline"}>In Stock</Badge>
-                        ) : (
-                            <Badge variant={"destructive"}>Out of Stock</Badge>
-                        ) }
+                        <StockBadge stock={ product.stock } />
                     </div>
 
                     { inStock && (

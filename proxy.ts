@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { logger } from "@/lib/logger";
+import { getLogger } from "@/lib/logger";
 
-const log = logger.child({ module: "http" });
+const log = getLogger("http");
 
 export const REQUEST_ID_HEADER = "x-request-id";
 

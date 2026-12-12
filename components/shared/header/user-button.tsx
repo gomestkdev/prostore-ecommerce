@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOutUser } from "@/lib/actions/user.actions";
+import { ROUTES } from "@/lib/constants/routes";
 
 export function UserButtonFallback() {
     return <div aria-hidden className="h-8 w-8 rounded-full bg-muted animate-pulse" />;
@@ -25,7 +26,7 @@ export default async function UserButton() {
 
     if (!session?.user) {
         return (
-            <Button variant="default" nativeButton={false} render={<Link href="/sign-in" />}>
+            <Button variant="default" nativeButton={false} render={<Link href={ROUTES.signIn} />}>
                 <UserIcon /> Sign In
             </Button>
         );
@@ -41,7 +42,8 @@ export default async function UserButton() {
                     render={
                         <Button
                             variant="ghost"
-                            className="relative w-8 h-8 rounded-full ml-2 flex items-center justify-center bg-gray-200 cursor-pointer"
+                            aria-label="Open user menu"
+                            className="relative w-8 h-8 rounded-full ml-2 flex items-center justify-center bg-muted cursor-pointer"
                         />
                     }
                 >

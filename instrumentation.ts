@@ -8,7 +8,8 @@ import type { Instrumentation } from "next";
 
 export async function register() {
     if (process.env.NEXT_RUNTIME === "nodejs") {
-        const { logServerStart } = await import("@/lib/observability/server-events");
+        const { logServerStart, validateEnvironment } = await import("@/lib/observability/server-events");
+        validateEnvironment();
         logServerStart();
     }
 }

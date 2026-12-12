@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { formatNumberWithDecimal } from "@/lib/utils";
 
 const MIN_PASSWORD_LENGTH = 6;
 
@@ -21,10 +20,7 @@ const currency = z
     .string()
     .trim()
     .min(1, "Price is required.")
-    .refine(
-        (value) => /^\d+\.\d{2}$/.test(formatNumberWithDecimal(Number(value))),
-        "Price must have exactly two decimal places."
-    );
+    .regex(/^\d+(\.\d{1,2})?$/, "Price must have exactly two decimal places.");
 
 export const insertProductSchema = z.object({
     name: minString("Name"),

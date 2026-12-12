@@ -1,22 +1,17 @@
+import "server-only";
 import { neonConfig } from "@neondatabase/serverless";
 import { PrismaNeon } from "@prisma/adapter-neon";
-import { PrismaClient } from "@/lib/generated/prisma/client";
 import ws from "ws";
-import { logger } from "@/lib/logger";
+import { PrismaClient } from "@/lib/generated/prisma/client";
+import { env } from "@/lib/env/server";
+import { getLogger } from "@/lib/logger";
 
-const log = logger.child({ module: "prisma" });
+const log = getLogger("prisma");
 
 neonConfig.webSocketConstructor = ws;
 
-const connectionString = process.env.DATABASE_URL;
-
-if (!connectionString) {
-    log.fatal("DATABASE_URL environment variable is not set");
-    throw new Error("DATABASE_URL environment variable is not set");
-}
-
 function createPrismaClient() {
-    const adapter = new PrismaNeon({ connectionString });
+    const adapter = new PrismaNeon({ connectionString: env.DATABASE_URL });
 
     const basePrisma = new PrismaClient({
         adapter,
@@ -36,15 +31,19 @@ function createPrismaClient() {
 
     log.debug("Prisma client initialized (Neon adapter)");
 
+    // `price` e `rating` são `Decimal` no banco; expostos como string para
+    // preservar a precisão ao cruzar a fronteira servidor → cliente.
     return basePrisma.$extends({
         result: {
             product: {
                 price: {
+                    needs: { price: true },
                     compute(product) {
                         return product.price.toString();
                     },
                 },
                 rating: {
+                    needs: { rating: true },
                     compute(product) {
                         return product.rating.toString();
                     },
@@ -62,7 +61,7 @@ const globalForPrisma = globalThis as unknown as {
 
 const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
-if (process.env.NODE_ENV !== "production") {
+if (!env.isProduction) {
     globalForPrisma.prisma = prisma;
 }
 

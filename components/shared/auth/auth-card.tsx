@@ -8,7 +8,7 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
-import { APP_NAME } from "@/lib/constants";
+import { APP_NAME, ROUTES } from "@/lib/constants";
 import Logo from "@/public/images/logo.svg";
 
 type AuthCardProps = {
@@ -23,13 +23,14 @@ export default function AuthCard({ title, description, children }: AuthCardProps
         <div className="w-full max-w-md mx-auto">
             <Card>
                 <CardHeader className="space-y-4">
-                    <Link href="/" className="flex-center cursor-pointer">
+                    <Link href={ROUTES.home} className="flex-center cursor-pointer" aria-label={`${APP_NAME} home`}>
                         <Image
                             src={Logo}
                             alt={`${APP_NAME} Logo`}
                             width={100}
                             height={100}
-                            priority
+                            loading="eager"
+                            fetchPriority="high"
                         />
                     </Link>
                     <CardTitle className="text-center">{title}</CardTitle>

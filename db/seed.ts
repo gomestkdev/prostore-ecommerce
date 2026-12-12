@@ -1,10 +1,10 @@
 import "dotenv/config";
 import { PrismaClient } from "@/lib/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { logger } from "@/lib/logger";
+import { getLogger } from "@/lib/logger";
 import sampleData from "./sample-data";
 
-const log = logger.child({ module: "seed" });
+const log = getLogger("seed");
 
 const connectionString = process.env.DATABASE_URL;
 

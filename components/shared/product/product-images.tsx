@@ -24,7 +24,9 @@ export default function ProductImages({ images, alt = "Product image", className
                 alt={ alt }
                 width={ 1000 }
                 height={ 1000 }
+                sizes={"(min-width: 768px) 40vw, 100vw"}
                 loading={"eager"}
+                fetchPriority={"high"}
                 className={"min-h-75 object-cover rounded-lg"}
             />
             <div className={"flex gap-2"}>
@@ -45,6 +47,7 @@ export default function ProductImages({ images, alt = "Product image", className
                             alt={ `${alt} - thumbnail ${index + 1}` }
                             width={ 100 }
                             height={ 100 }
+                            sizes={"100px"}
                         />
                     </button>
                 )) }

@@ -1,14 +1,29 @@
 import type { Instrumentation } from "next";
-import { LOG_FILE_PATH, logger } from "@/lib/logger";
+import { parseServerEnv } from "@/lib/env/schema";
+import { LOG_FILE_PATH, getLogger, logger } from "@/lib/logger";
 
 /**
  * Handlers de observabilidade do servidor, carregados por `instrumentation.ts`
  * apenas no runtime Node.js.
  */
 
-const log = logger.child({ module: "server" });
+const log = getLogger("server");
 
 type RequestErrorArgs = Parameters<Instrumentation.onRequestError>;
+
+/**
+ * Valida as variáveis de ambiente na inicialização do servidor. Em caso de
+ * falha, registra a lista de variáveis inválidas (sem valores) e interrompe
+ * a inicialização.
+ */
+export function validateEnvironment(): void {
+    try {
+        parseServerEnv(process.env);
+    } catch (error) {
+        log.fatal({ err: error }, "Environment validation failed");
+        throw error;
+    }
+}
 
 export function logServerStart(): void {
     log.info(
