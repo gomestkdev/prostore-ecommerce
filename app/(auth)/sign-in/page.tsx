@@ -4,7 +4,7 @@ import AuthForm from "@/components/shared/auth/auth-form";
 import AuthPage from "@/components/shared/auth/auth-page";
 import type { AuthPageSearchParams } from "@/components/shared/auth/redirect-if-authenticated";
 import { signInWithCredentials } from "@/lib/actions/user.actions";
-import { SIGN_IN_FIELDS } from "@/lib/constants/auth-forms";
+import { SIGN_IN_FORM_FIELDS } from "@/lib/constants/auth-forms";
 import { ROUTES } from "@/lib/constants/routes";
 
 export const metadata: Metadata = {
@@ -15,12 +15,13 @@ type SignInPageProps = {
     searchParams: AuthPageSearchParams;
 };
 
+/** Sign-in page composed from the generic authentication building blocks. */
 export default function SignInPage({ searchParams }: SignInPageProps) {
     return (
         <AuthPage title="Sign In" description="Sign in to your account" searchParams={searchParams}>
             <AuthForm
                 action={signInWithCredentials}
-                fields={SIGN_IN_FIELDS}
+                fields={SIGN_IN_FORM_FIELDS}
                 submitLabel="Sign In"
                 pendingLabel="Signing In..."
                 footer={

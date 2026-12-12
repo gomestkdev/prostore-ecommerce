@@ -5,7 +5,7 @@ type StockBadgeProps = {
     className?: string;
 };
 
-/** Situação de estoque do produto. */
+/** Product stock status. */
 export default function StockBadge({ stock, className }: StockBadgeProps) {
     return stock > 0 ? (
         <Badge variant="outline" className={className}>In Stock</Badge>

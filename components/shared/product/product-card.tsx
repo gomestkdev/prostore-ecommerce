@@ -7,10 +7,11 @@ import type { Product } from "@/types";
 
 type ProductCardProps = {
     product: Product;
-    /** Carrega a imagem imediatamente (cards acima da dobra). */
+    /** Load the image eagerly (above-the-fold cards). */
     priority?: boolean;
 };
 
+/** Product summary card (image, brand, name, rating and price or stock status). */
 export default function ProductCard({ product, priority = false }: ProductCardProps) {
     const href = productPath(product.slug);
 

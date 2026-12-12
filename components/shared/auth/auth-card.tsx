@@ -17,7 +17,7 @@ type AuthCardProps = {
     children: ReactNode;
 };
 
-/** Moldura visual comum às páginas de autenticação (logo, título e descrição). */
+/** Visual frame shared by the authentication pages (logo, title and description). */
 export default function AuthCard({ title, description, children }: AuthCardProps) {
     return (
         <div className="w-full max-w-md mx-auto">

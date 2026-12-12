@@ -1,38 +1,28 @@
-import fs from "node:fs";
 import path from "node:path";
 import pino, { type DestinationStream, type Level, type Logger, type StreamEntry } from "pino";
 import pretty from "pino-pretty";
-import { parseLogEnv } from "@/lib/env/schema";
+import { parseLogEnv, type LogEnv } from "@/lib/env/schema";
 
 /**
- * Logger estruturado da aplicação (Pino).
+ * Structured application logger (Pino).
  *
- * Destinos:
- *  - Console: formatado e colorido em desenvolvimento; JSON em produção
- *    (forçar formatação com `LOG_PRETTY=true`).
- *  - Arquivo: JSON, uma linha por evento, em `${LOG_DIR}/app.log`
- *    (padrão `logs/app.log`). Ativo por padrão, exceto na Vercel, cujo
- *    sistema de arquivos é somente leitura. Controle com `LOG_TO_FILE`.
+ * Targets:
+ *  - Console: pretty and colorized in development; one JSON line per event
+ *    on `stdout` in production (force pretty output with `LOG_PRETTY=true`).
+ *  - File: JSON lines in `${LOG_DIR}/app.log` (default `logs/app.log`), only
+ *    during local development (`NODE_ENV !== "production"` and not on
+ *    Vercel). Production never touches the file system, which avoids
+ *    `EROFS` on read-only deployments. `LOG_TO_FILE=false` disables the file
+ *    locally; it is off by default in tests.
  *
- * Campos sensíveis (senhas, tokens, cookies e cabeçalho de autorização)
- * são substituídos por `[REDACTED]` antes de qualquer escrita.
+ * Sensitive fields (passwords, tokens, cookies and the authorization header)
+ * are replaced with `[REDACTED]` before anything is written.
  *
- * Uso exclusivo no servidor (depende de `node:fs`). Não importa
- * `server-only` porque também é usado por scripts executados fora do
- * Next.js (ex.: `db/seed.ts`) e pelo `proxy.ts`.
+ * Server-only. It does not import `server-only` because it is also loaded
+ * by scripts that run outside Next.js (e.g. `db/seed.ts`) and by `proxy.ts`
+ * (Node.js runtime). It does not import `node:fs`: the log directory is
+ * created by Pino itself (`mkdir: true`).
  */
-
-const logEnv = parseLogEnv(process.env);
-const isProduction = logEnv.NODE_ENV === "production";
-const isTest = logEnv.NODE_ENV === "test";
-
-const level: Level = logEnv.LOG_LEVEL ?? (isProduction ? "info" : "debug");
-
-/** Arquivo habilitado por padrão, exceto na Vercel (FS somente leitura) e nos testes. */
-const fileLoggingEnabled = logEnv.LOG_TO_FILE ?? (!logEnv.VERCEL && !isTest);
-
-const logDirectory = logEnv.LOG_DIR ?? path.join(process.cwd(), "logs");
-export const LOG_FILE_PATH = path.join(logDirectory, "app.log");
 
 const REDACTED_PATHS = [
     "password",
@@ -49,8 +39,40 @@ const REDACTED_PATHS = [
     "*.headers.authorization",
 ];
 
+/** Resolved logger configuration. */
+export type LogTargets = {
+    level: Level;
+    /** Human-readable console output (pino-pretty) instead of JSON. */
+    pretty: boolean;
+    /** Absolute path of the log file, or `null` when file logging is disabled. */
+    filePath: string | null;
+};
+
+/**
+ * Decides level and destinations from the environment. Pure function, so
+ * the production rules (stdout only, no file) can be tested in isolation.
+ */
+export function resolveLogTargets(logEnv: LogEnv, cwd: string = process.cwd()): LogTargets {
+    const isProduction = logEnv.NODE_ENV === "production";
+    const isLocalDevelopment = !isProduction && !logEnv.VERCEL;
+    const writeFile = isLocalDevelopment && (logEnv.LOG_TO_FILE ?? logEnv.NODE_ENV !== "test");
+    const directory = logEnv.LOG_DIR ?? path.join(cwd, "logs");
+
+    return {
+        level: logEnv.LOG_LEVEL ?? (isProduction ? "info" : "debug"),
+        pretty: !isProduction || logEnv.LOG_PRETTY === true,
+        filePath: writeFile ? path.resolve(directory, "app.log") : null,
+    };
+}
+
+const logEnv = parseLogEnv(process.env);
+const targets = resolveLogTargets(logEnv);
+
+/** Path of the active log file (`null` in production, on Vercel and in tests). */
+export const LOG_FILE_PATH: string | null = targets.filePath;
+
 function createConsoleStream(): DestinationStream {
-    if (isProduction && !logEnv.LOG_PRETTY) {
+    if (!targets.pretty) {
         return pino.destination({ dest: 1, sync: true });
     }
 
@@ -62,34 +84,28 @@ function createConsoleStream(): DestinationStream {
     });
 }
 
-function createFileStream(): DestinationStream | null {
-    if (!fileLoggingEnabled) {
-        return null;
-    }
-
+function createFileStream(filePath: string): DestinationStream | null {
     try {
-        fs.mkdirSync(logDirectory, { recursive: true });
-        return pino.destination({ dest: LOG_FILE_PATH, sync: true });
+        return pino.destination({ dest: filePath, sync: true, mkdir: true });
     } catch (error) {
+        // Never crash the app because of logging: fall back to the console.
         const reason = error instanceof Error ? error.message : String(error);
-        process.stderr.write(
-            `[logger] Não foi possível abrir ${LOG_FILE_PATH}; seguindo apenas com o console. Motivo: ${reason}\n`
-        );
+        process.stderr.write(`[logger] Could not open ${filePath}; using console only. Reason: ${reason}\n`);
         return null;
     }
 }
 
 function createLogger(): Logger {
-    const streams: StreamEntry[] = [{ level, stream: createConsoleStream() }];
+    const streams: StreamEntry[] = [{ level: targets.level, stream: createConsoleStream() }];
 
-    const fileStream = createFileStream();
+    const fileStream = targets.filePath ? createFileStream(targets.filePath) : null;
     if (fileStream) {
-        streams.push({ level, stream: fileStream });
+        streams.push({ level: targets.level, stream: fileStream });
     }
 
     return pino(
         {
-            level,
+            level: targets.level,
             base: {
                 app: "prostore",
                 env: logEnv.NODE_ENV,
@@ -103,53 +119,62 @@ function createLogger(): Logger {
 }
 
 /**
- * Em desenvolvimento o HMR reavalia os módulos; manter a instância no
- * escopo global evita abrir um novo descritor de arquivo a cada recarga.
+ * HMR re-evaluates modules in development; keeping the instance on the
+ * global scope avoids opening a new file descriptor on every reload.
  */
 const globalForLogger = globalThis as unknown as { appLogger?: Logger };
 
 export const logger: Logger = globalForLogger.appLogger ?? createLogger();
 
-if (!isProduction) {
+if (logEnv.NODE_ENV !== "production") {
     globalForLogger.appLogger = logger;
 }
 
-/** Logger filho identificado pelo módulo de origem (campo `module`). */
+/** Child logger tagged with the originating module (`module` field). */
 export function getLogger(module: string): Logger {
     return logger.child({ module });
 }
 
+export type MeasureOptions = {
+    /**
+     * Identifies expected failures (e.g. unique constraint violations). They
+     * are logged as `warn` without a stack trace instead of `error`.
+     */
+    isExpectedError?: (error: unknown) => boolean;
+};
+
 /**
- * Executa `operation` registrando a duração (`durationMs`) em nível debug e,
- * em caso de falha, o erro com stack trace em nível error. O erro é relançado.
+ * Runs `fn`, logging its duration (`durationMs`) at debug level and, on
+ * failure, the error with its stack trace at error level. The error is
+ * always rethrown.
  */
 export async function measure<T>(
     log: Logger,
     operation: string,
     fn: () => Promise<T>,
-    context: Record<string, unknown> = {}
+    context: Record<string, unknown> = {},
+    { isExpectedError }: MeasureOptions = {}
 ): Promise<T> {
     const startedAt = performance.now();
+    const elapsed = () => Math.round(performance.now() - startedAt);
 
     try {
         const result = await fn();
-        log.debug(
-            { ...context, operation, durationMs: Math.round(performance.now() - startedAt) },
-            `${operation} completed`
-        );
+        log.debug({ ...context, operation, durationMs: elapsed() }, `${operation} completed`);
         return result;
     } catch (error) {
-        log.error(
-            { ...context, operation, durationMs: Math.round(performance.now() - startedAt), err: error },
-            `${operation} failed`
-        );
+        if (isExpectedError?.(error)) {
+            log.warn({ ...context, operation, durationMs: elapsed() }, `${operation} rejected`);
+        } else {
+            log.error({ ...context, operation, durationMs: elapsed(), err: error }, `${operation} failed`);
+        }
         throw error;
     }
 }
 
 /**
- * Mascara um e-mail para registro em log, preservando apenas o suficiente
- * para correlação: `joao.silva@exemplo.com` → `jo***@exemplo.com`.
+ * Masks an e-mail for logging, keeping just enough for correlation:
+ * `john.smith@example.com` → `jo***@example.com`.
  */
 export function maskEmail(email: string | null | undefined): string {
     if (!email) {

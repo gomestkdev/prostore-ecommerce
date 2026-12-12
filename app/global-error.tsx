@@ -8,7 +8,7 @@ type GlobalErrorProps = {
     retry: () => void;
 };
 
-/** Substitui o layout raiz quando o próprio layout falha; precisa declarar `<html>` e `<body>`. */
+/** Replaces the root layout when the layout itself fails; must render `<html>` and `<body>`. */
 export default function GlobalError({ error, retry }: GlobalErrorProps) {
     return (
         <html lang="en">

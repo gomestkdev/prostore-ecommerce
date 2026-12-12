@@ -1,14 +1,27 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { insertProductSchema, signInFormSchema, signUpFormSchema } from "@/lib/validator";
+import {
+    SIGN_IN_FIELD_NAMES,
+    SIGN_UP_FIELD_NAMES,
+    insertProductSchema,
+    signInFormSchema,
+    signUpFormSchema,
+} from "@/lib/validator";
+
+describe("form field names", () => {
+    it("are derived from the schemas", () => {
+        expect(SIGN_IN_FIELD_NAMES).toEqual(["email", "password"]);
+        expect(SIGN_UP_FIELD_NAMES).toEqual(["name", "email", "password", "confirmPassword"]);
+    });
+});
 
 describe("signInFormSchema", () => {
-    it("normaliza o e-mail (trim + minúsculas)", () => {
+    it("normalizes the e-mail (trim + lower case)", () => {
         const result = signInFormSchema.parse({ email: "  USER@Example.COM ", password: "123456" });
         expect(result.email).toBe("user@example.com");
     });
 
-    it("rejeita e-mail inválido e senha curta", () => {
+    it("rejects an invalid e-mail and a short password", () => {
         const result = signInFormSchema.safeParse({ email: "nope", password: "123" });
         expect(result.success).toBe(false);
         expect(result.error?.issues.map((issue) => issue.message)).toEqual([
@@ -26,11 +39,11 @@ describe("signUpFormSchema", () => {
         confirmPassword: "secret1",
     };
 
-    it("aceita dados válidos", () => {
+    it("accepts valid data", () => {
         expect(signUpFormSchema.safeParse(valid).success).toBe(true);
     });
 
-    it("aponta senhas divergentes no campo confirmPassword", () => {
+    it("reports mismatched passwords on confirmPassword", () => {
         const result = signUpFormSchema.safeParse({ ...valid, confirmPassword: "other12" });
         expect(result.error?.issues[0]).toMatchObject({
             message: "Passwords don't match.",
@@ -38,7 +51,7 @@ describe("signUpFormSchema", () => {
         });
     });
 
-    it("exige nome com ao menos 3 caracteres (após trim)", () => {
+    it("requires a name with at least 3 characters (after trim)", () => {
         const result = signUpFormSchema.safeParse({ ...valid, name: "  ab  " });
         expect(result.error?.issues[0]?.message).toBe("Name must be at least 3 characters.");
     });
@@ -58,19 +71,19 @@ describe("insertProductSchema", () => {
         price: "59.99",
     };
 
-    it("aceita produto válido e converte o estoque", () => {
+    it("accepts a valid product and coerces stock", () => {
         expect(insertProductSchema.parse(product).stock).toBe(5);
     });
 
-    it.each(["10", "10.5", "10.50"])("aceita preço %s", (price) => {
+    it.each(["10", "10.5", "10.50"])("accepts price %s", (price) => {
         expect(insertProductSchema.safeParse({ ...product, price }).success).toBe(true);
     });
 
-    it.each(["10.555", "abc", "-1", ""])("rejeita preço %j", (price) => {
+    it.each(["10.555", "abc", "-1", ""])("rejects price %j", (price) => {
         expect(insertProductSchema.safeParse({ ...product, price }).success).toBe(false);
     });
 
-    it("exige ao menos uma imagem", () => {
+    it("requires at least one image", () => {
         const result = insertProductSchema.safeParse({ ...product, images: [] });
         expect(result.error?.issues[0]?.message).toBe("Product must have at least one image.");
     });

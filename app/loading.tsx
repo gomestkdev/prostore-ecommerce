@@ -1,17 +1,20 @@
 import Image from "next/image";
+import LoadingState from "@/components/shared/feedback/loading-state";
 import Loader from "@/public/images/loader.gif";
 
+/** Route-level loading UI: accessible status region with a decorative spinner. */
 export default function LoadingPage() {
     return (
-        <div className={"flex items-center justify-center h-screen w-screen"}>
+        <LoadingState className={"flex items-center justify-center h-screen w-screen"}>
             <Image
                 src={ Loader }
                 height={ 150 }
                 width={ 150 }
-                alt={"Loading..."}
+                alt={""}
+                aria-hidden
                 unoptimized={ true }
                 className={"w-auto h-auto"}
             />
-        </div>
+        </LoadingState>
     );
 }

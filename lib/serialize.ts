@@ -1,12 +1,12 @@
 /**
- * Serialização de resultados do Prisma em objetos planos, seguros para
- * cruzar a fronteira Server → Client Component e para o cache (`"use cache"`).
+ * Serializes Prisma results into plain objects, safe to cross the
+ * Server → Client Component boundary and to store in `"use cache"`.
  */
 
-/** Interface estrutural de `Prisma.Decimal` (evita depender do client gerado). */
+/** Structural shape of `Prisma.Decimal` (avoids depending on the generated client). */
 type DecimalLike = { toFixed: (digits?: number) => string; toNumber: () => number };
 
-/** Tipo resultante da serialização: `Date` → `string` (ISO) e `Decimal` → `string`. */
+/** Serialized type: `Date` → `string` (ISO) and `Decimal` → `string`. */
 export type Serialized<T> = T extends Date
     ? string
     : T extends DecimalLike
@@ -26,7 +26,7 @@ function isDecimalLike(value: object): value is DecimalLike {
     );
 }
 
-/** Converte recursivamente `Date` em ISO 8601 e `Decimal` em string. */
+/** Recursively converts `Date` into ISO 8601 and `Decimal` into string. */
 export function serialize<T>(value: T): Serialized<T> {
     if (value === null || typeof value !== "object") {
         return value as Serialized<T>;

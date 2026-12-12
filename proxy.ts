@@ -6,9 +6,9 @@ const log = getLogger("http");
 export const REQUEST_ID_HEADER = "x-request-id";
 
 /**
- * Registra cada requisição de página, rota de API e server action, e
- * propaga um identificador de correlação (`x-request-id`) para o restante
- * da aplicação e para a resposta. Não altera o roteamento.
+ * Logs every page, API route and server action request and propagates a
+ * correlation id (`x-request-id`) to the rest of the app and to the
+ * response. Routing is not changed. Runs in the Node.js runtime (Next.js 16).
  */
 export function proxy(request: NextRequest) {
     const requestId = request.headers.get(REQUEST_ID_HEADER) ?? crypto.randomUUID();
@@ -34,7 +34,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-    // Ignora arquivos estáticos, otimização de imagens e assets públicos.
+    // Skip static files, image optimization and public assets.
     matcher: [
         "/((?!_next/static|_next/image|favicon.ico|images/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
     ],

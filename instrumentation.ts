@@ -1,11 +1,12 @@
 import type { Instrumentation } from "next";
 
 /**
- * Ponto de integração de observabilidade do Next.js.
- * Este arquivo também é compilado para o Edge Runtime; o código que depende
- * de Node.js fica em `lib/observability` e é importado apenas no runtime Node.js.
+ * Next.js observability hook.
+ * This file is also compiled for the Edge Runtime; Node.js-dependent code
+ * lives in `lib/observability` and is imported in the Node.js runtime only.
  */
 
+/** Validates the environment and logs startup once per server instance. */
 export async function register() {
     if (process.env.NEXT_RUNTIME === "nodejs") {
         const { logServerStart, validateEnvironment } = await import("@/lib/observability/server-events");
@@ -14,7 +15,7 @@ export async function register() {
     }
 }
 
-/** Registra, com stack trace, todo erro capturado pelo servidor (render, rotas, actions e proxy). */
+/** Logs, with stack trace, every error caught by the server (render, routes, actions and proxy). */
 export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
     if (process.env.NEXT_RUNTIME === "nodejs") {
         const { logRequestError } = await import("@/lib/observability/server-events");

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import ActionForm from "@/components/shared/form/action-form";
-import type { FormFieldConfig } from "@/components/shared/form/types";
+import type { FormFieldConfig } from "@/types";
 import type { ActionState } from "@/types";
 
 type Field = "email" | "password";
@@ -12,7 +12,7 @@ const fields: FormFieldConfig<Field>[] = [
 ];
 
 describe("ActionForm", () => {
-    it("renderiza campos, ocultos, botão e rodapé", () => {
+    it("renders fields, hidden inputs, button and footer", () => {
         const { container } = render(
             <ActionForm
                 action={vi.fn()}
@@ -30,7 +30,7 @@ describe("ActionForm", () => {
         expect(container.querySelector('input[name="callbackUrl"]')).toHaveValue("/cart");
     });
 
-    it("envia o FormData e exibe erros e valores devolvidos pela action", async () => {
+    it("submits the FormData and shows errors and values returned by the action", async () => {
         const action = vi.fn(
             async (_state: ActionState<Field>, formData: FormData): Promise<ActionState<Field>> => ({
                 success: false,

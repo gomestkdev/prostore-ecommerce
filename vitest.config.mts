@@ -1,13 +1,14 @@
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
-import tsconfigPaths from "vite-tsconfig-paths";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-    plugins: [tsconfigPaths(), react()],
+    plugins: [react()],
     resolve: {
+        // Resolves the `@/` alias from tsconfig.json natively.
+        tsconfigPaths: true,
         alias: {
-            // `server-only` lança erro fora do ambiente React Server; nos testes é um módulo vazio.
+            // `server-only` throws outside the React Server environment; tests use an empty module.
             "server-only": fileURLToPath(new URL("./tests/stubs/server-only.ts", import.meta.url)),
         },
     },
@@ -20,14 +21,14 @@ export default defineConfig({
         restoreMocks: true,
         server: {
             deps: {
-                // `next-auth` importa `next/server` sem extensão (ESM); processado pelo Vite, resolve corretamente.
+                // `next-auth` imports `next/server` without an extension (ESM); processed by Vite it resolves correctly.
                 inline: ["next-auth", "@auth/core"],
             },
         },
         coverage: {
             provider: "v8",
             reportsDirectory: "./coverage",
-            include: ["lib/**", "components/shared/**", "hooks/**"],
+            include: ["lib/**", "components/shared/**", "hooks/**", "auth.ts", "proxy.ts"],
             exclude: ["lib/generated/**"],
         },
     },

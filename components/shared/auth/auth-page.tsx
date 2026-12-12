@@ -8,14 +8,14 @@ type AuthPageProps = {
     title: string;
     description: string;
     searchParams: AuthPageSearchParams;
-    /** Formulário exibido para visitantes não autenticados. */
+    /** Form displayed to unauthenticated visitors. */
     children: ReactNode;
 };
 
 /**
- * Estrutura comum às páginas de autenticação: card, redirecionamento de
- * usuários já autenticados e streaming. O formulário é usado também como
- * fallback do `Suspense`, para aparecer imediatamente no shell estático.
+ * Layout shared by the authentication pages: card, redirect of already
+ * authenticated users and streaming. The form doubles as the `Suspense`
+ * fallback so it shows up immediately in the static shell.
  */
 export default function AuthPage({ title, description, searchParams, children }: AuthPageProps) {
     return (

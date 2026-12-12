@@ -7,19 +7,19 @@ import { formatError } from "@/lib/errors";
 import type { ActionState, FieldErrors } from "@/types";
 
 /**
- * Utilitários genéricos para server actions de formulário: extração e
- * validação de `FormData` com Zod e tradução uniforme de erros.
+ * Generic helpers for form server actions: `FormData` extraction and Zod
+ * validation, plus uniform error translation.
  */
 
 export const VALIDATION_ERROR_MESSAGE = "Please correct the highlighted fields.";
 
-/** Campos cujos valores nunca são devolvidos ao cliente. */
+/** Fields whose values are never echoed back to the client. */
 const SENSITIVE_FIELD_PATTERN = /password|secret|token/i;
 
 type ParseSuccess<TData> = { success: true; data: TData };
 type ParseFailure<TField extends string> = { success: false; state: ActionState<TField> };
 
-/** Lê os campos informados de um `FormData`; arquivos e ausências viram `undefined`. */
+/** Reads the given fields from a `FormData`; files and missing entries become `undefined`. */
 export function readFormFields<TField extends string>(
     formData: FormData,
     fields: readonly TField[]
@@ -34,7 +34,7 @@ export function readFormFields<TField extends string>(
     return values;
 }
 
-/** Remove campos sensíveis (senhas, tokens) antes de devolver valores ao cliente. */
+/** Drops sensitive fields (passwords, tokens) before echoing values to the client. */
 export function pickSafeValues<TField extends string>(
     values: Record<TField, string | undefined>
 ): Partial<Record<TField, string>> {
@@ -49,7 +49,7 @@ export function pickSafeValues<TField extends string>(
     return safe;
 }
 
-/** Converte um `ZodError` em erros por campo (apenas os campos conhecidos). */
+/** Converts a `ZodError` into per-field errors (known fields only). */
 export function toFieldErrors<TField extends string>(
     error: z.ZodError,
     fields: readonly TField[]
@@ -68,8 +68,8 @@ export function toFieldErrors<TField extends string>(
 }
 
 /**
- * Valida os `fields` de um `FormData` com `schema`. Em caso de falha, retorna
- * um `ActionState` pronto, com erros por campo e os valores não sensíveis.
+ * Validates the `fields` of a `FormData` with `schema`. On failure, returns a
+ * ready-to-use `ActionState` with per-field errors and non-sensitive values.
  */
 export function parseFormData<TSchema extends z.ZodType, TField extends string>(
     schema: TSchema,
@@ -94,16 +94,16 @@ export function parseFormData<TSchema extends z.ZodType, TField extends string>(
 
 type FailureOptions<TField extends string> = {
     log: Logger;
-    /** Mensagem do log para erros inesperados. */
+    /** Log message for unexpected errors. */
     logMessage: string;
     context?: Record<string, unknown>;
     values?: Partial<Record<TField, string>>;
 };
 
 /**
- * Trata o erro capturado em uma server action: relança erros de controle do
- * Next.js (redirect, notFound), registra o erro com stack trace e devolve uma
- * mensagem segura, sem detalhes internos.
+ * Handles an error caught in a server action: rethrows Next.js control-flow
+ * errors (redirect, notFound), logs the error with its stack trace and
+ * returns a safe message without internal details.
  */
 export function toActionFailure<TField extends string>(
     error: unknown,

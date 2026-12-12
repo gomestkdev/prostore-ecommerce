@@ -25,11 +25,11 @@ describe("product.queries", () => {
         findUnique.mockReset();
     });
 
-    it("toProduct serializa datas", () => {
+    it("toProduct serializes dates", () => {
         expect(toProduct(record())).toEqual(buildProduct());
     });
 
-    it("getLatestProducts ordena por data e respeita o limite", async () => {
+    it("getLatestProducts orders by date and honors the limit", async () => {
         findMany.mockResolvedValue([record()]);
 
         await expect(getLatestProducts(2)).resolves.toEqual([buildProduct()]);
@@ -39,13 +39,13 @@ describe("product.queries", () => {
         expect(cacheTag).toHaveBeenCalledWith(PRODUCTS_CACHE_TAG);
     });
 
-    it("getLatestProducts usa o limite do ambiente por padrão", async () => {
+    it("getLatestProducts uses the environment limit by default", async () => {
         findMany.mockResolvedValue([]);
         await getLatestProducts();
         expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ take: 4 }));
     });
 
-    it("getProductBySlug retorna o produto ou null", async () => {
+    it("getProductBySlug returns the product or null", async () => {
         findUnique.mockResolvedValueOnce(record()).mockResolvedValueOnce(null);
 
         await expect(getProductBySlug("polo")).resolves.toEqual(buildProduct());
@@ -53,7 +53,7 @@ describe("product.queries", () => {
         expect(findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { slug: "polo" } }));
     });
 
-    it("propaga falhas do banco", async () => {
+    it("propagates database failures", async () => {
         findUnique.mockRejectedValue(new Error("db down"));
         await expect(getProductBySlug("x")).rejects.toThrow("db down");
     });

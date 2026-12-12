@@ -14,9 +14,9 @@ type RedirectIfAuthenticatedProps = {
 };
 
 /**
- * Redireciona usuários já autenticados para o `callbackUrl` (somente caminhos
- * internos) ou para a home. Deve ser renderizado dentro de `<Suspense>`,
- * pois lê cookies da requisição.
+ * Redirects authenticated users to the `callbackUrl` (internal paths only)
+ * or to the home page. Must be rendered inside `<Suspense>` because it reads
+ * request cookies.
  */
 export default async function RedirectIfAuthenticated({
     searchParams,

@@ -3,25 +3,39 @@ import { ZodError } from "zod";
 import { Prisma } from "@/lib/generated/prisma/client";
 
 /**
- * Tradução de erros conhecidos em mensagens seguras para o usuário final.
- * Uso exclusivo no servidor (depende do client Prisma gerado).
+ * Domain errors and translation of known errors into user-safe messages.
+ * Server-only (depends on the generated Prisma client).
  */
 
 export const GENERIC_ERROR_MESSAGE = "Something went wrong. Please try again.";
 
 const UNIQUE_CONSTRAINT_VIOLATION = "P2002";
 
+/**
+ * Domain error: the input conflicts with existing data (e.g. an e-mail that
+ * is already registered). `field` names the offending input field and
+ * `message` is safe to show to the user.
+ */
+export class ConflictError extends Error {
+    readonly field: string;
+
+    constructor(field: string, message: string) {
+        super(message);
+        this.name = "ConflictError";
+        this.field = field;
+    }
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null;
 }
 
 /**
- * Extrai o nome do campo que violou a restrição de unicidade.
- * O formato de `meta` varia: clients tradicionais expõem `meta.target`;
- * com driver adapters (Prisma 7) a informação fica em
- * `meta.driverAdapterError.cause.constraint.fields`.
+ * Extracts the field that violated a unique constraint. The `meta` shape
+ * varies: classic clients expose `meta.target`; with driver adapters
+ * (Prisma 7) it lives in `meta.driverAdapterError.cause.constraint.fields`.
  */
-function getUniqueConstraintField(meta: unknown): string | undefined {
+export function getUniqueConstraintField(meta: unknown): string | undefined {
     if (!isRecord(meta)) {
         return undefined;
     }
@@ -46,7 +60,7 @@ function getUniqueConstraintField(meta: unknown): string | undefined {
     return undefined;
 }
 
-/** Indica violação de restrição de unicidade (ex.: e-mail já cadastrado). */
+/** Whether the error is a unique constraint violation (e.g. duplicated e-mail). */
 export function isUniqueConstraintError(error: unknown): error is Prisma.PrismaClientKnownRequestError {
     return (
         error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -59,11 +73,15 @@ function capitalize(value: string): string {
 }
 
 /**
- * Converte um erro em mensagem exibível. Erros inesperados retornam uma
- * mensagem genérica para não expor detalhes internos; registre o erro
- * original no log antes de chamar esta função.
+ * Converts an error into a displayable message. Unexpected errors return a
+ * generic message so internal details never leak; log the original error
+ * before calling this function.
  */
 export function formatError(error: unknown): string {
+    if (error instanceof ConflictError) {
+        return error.message;
+    }
+
     if (error instanceof ZodError) {
         return error.issues.map((issue) => issue.message).join(" ");
     }

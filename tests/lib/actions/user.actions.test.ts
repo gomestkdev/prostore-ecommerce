@@ -4,20 +4,17 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
     signIn: vi.fn(),
     signOut: vi.fn(),
-    create: vi.fn(),
-    hash: vi.fn(),
+    registerUser: vi.fn(),
 }));
 
+// The actions only orchestrate: Auth.js and the user service are mocked.
 vi.mock("@/auth", () => ({ signIn: mocks.signIn, signOut: mocks.signOut }));
-vi.mock("@/db/prisma", () => ({ default: { user: { create: mocks.create } } }));
-vi.mock("bcrypt-ts-edge", () => ({ hash: mocks.hash }));
+vi.mock("@/lib/services/user.service", () => ({ registerUser: mocks.registerUser }));
 
 import { redirect } from "next/navigation";
 import { CredentialsSignin } from "next-auth";
-import { Prisma } from "@/lib/generated/prisma/client";
 import { signInWithCredentials, signOutUser, signUpUser } from "@/lib/actions/user.actions";
-import { BCRYPT_SALT_ROUNDS } from "@/lib/constants";
-import { GENERIC_ERROR_MESSAGE } from "@/lib/errors";
+import { ConflictError, GENERIC_ERROR_MESSAGE } from "@/lib/errors";
 import { VALIDATION_ERROR_MESSAGE } from "@/lib/server/action";
 import { initialActionState } from "@/lib/action-state";
 import { buildFormData } from "@/tests/factories";
@@ -35,7 +32,7 @@ describe("signInWithCredentials", () => {
         mocks.signIn.mockReset();
     });
 
-    it("valida os campos antes de chamar o Auth.js", async () => {
+    it("validates fields before calling Auth.js", async () => {
         const state = await signInWithCredentials(
             initialActionState,
             buildFormData({ email: "bad", password: "1" })
@@ -53,7 +50,7 @@ describe("signInWithCredentials", () => {
         expect(mocks.signIn).not.toHaveBeenCalled();
     });
 
-    it("normaliza o e-mail e só aceita callbackUrl interno", async () => {
+    it("normalizes the e-mail and only accepts an internal callbackUrl", async () => {
         mocks.signIn.mockRejectedValue(redirectError("/"));
 
         await expect(
@@ -74,7 +71,7 @@ describe("signInWithCredentials", () => {
         });
     });
 
-    it("repassa callbackUrl interno", async () => {
+    it("forwards an internal callbackUrl", async () => {
         mocks.signIn.mockRejectedValue(redirectError("/product/abc"));
 
         await expect(
@@ -89,7 +86,7 @@ describe("signInWithCredentials", () => {
         );
     });
 
-    it("traduz falha de autenticação em mensagem genérica", async () => {
+    it("translates authentication failures into a generic message", async () => {
         mocks.signIn.mockRejectedValue(new CredentialsSignin());
 
         const state = await signInWithCredentials(
@@ -104,7 +101,7 @@ describe("signInWithCredentials", () => {
         });
     });
 
-    it("não expõe detalhes de erros inesperados", async () => {
+    it("does not expose details of unexpected errors", async () => {
         mocks.signIn.mockRejectedValue(new Error("db connection string leaked"));
 
         const state = await signInWithCredentials(
@@ -126,11 +123,10 @@ describe("signUpUser", () => {
 
     beforeEach(() => {
         mocks.signIn.mockReset();
-        mocks.create.mockReset();
-        mocks.hash.mockReset().mockResolvedValue("hashed");
+        mocks.registerUser.mockReset();
     });
 
-    it("retorna erros por campo sem devolver senhas", async () => {
+    it("returns field errors without echoing passwords", async () => {
         const state = await signUpUser(
             initialActionState,
             buildFormData({ ...valid, confirmPassword: "different" })
@@ -138,19 +134,19 @@ describe("signUpUser", () => {
 
         expect(state.fieldErrors).toEqual({ confirmPassword: ["Passwords don't match."] });
         expect(state.values).toEqual({ name: "Jane Doe", email: "Jane@Example.com" });
-        expect(mocks.create).not.toHaveBeenCalled();
+        expect(mocks.registerUser).not.toHaveBeenCalled();
     });
 
-    it("cria o usuário com senha hasheada e autentica", async () => {
-        mocks.create.mockResolvedValue({ id: "u1" });
+    it("registers the normalized user and signs in", async () => {
+        mocks.registerUser.mockResolvedValue({ id: "u1" });
         mocks.signIn.mockRejectedValue(redirectError("/"));
 
         await expect(signUpUser(initialActionState, buildFormData(valid))).rejects.toBeDefined();
 
-        expect(mocks.hash).toHaveBeenCalledWith("secret1", BCRYPT_SALT_ROUNDS);
-        expect(mocks.create).toHaveBeenCalledWith({
-            data: { name: "Jane Doe", email: "jane@example.com", password: "hashed" },
-            select: { id: true },
+        expect(mocks.registerUser).toHaveBeenCalledWith({
+            name: "Jane Doe",
+            email: "jane@example.com",
+            password: "secret1",
         });
         expect(mocks.signIn).toHaveBeenCalledWith("credentials", {
             email: "jane@example.com",
@@ -159,14 +155,8 @@ describe("signUpUser", () => {
         });
     });
 
-    it("indica e-mail já cadastrado no campo email", async () => {
-        mocks.create.mockRejectedValue(
-            new Prisma.PrismaClientKnownRequestError("unique", {
-                code: "P2002",
-                clientVersion: "7.0.0",
-                meta: { target: ["email"] },
-            })
-        );
+    it("reports an already registered e-mail on the email field", async () => {
+        mocks.registerUser.mockRejectedValue(new ConflictError("email", "Email already exists."));
 
         const state = await signUpUser(initialActionState, buildFormData(valid));
 
@@ -178,8 +168,17 @@ describe("signUpUser", () => {
         });
     });
 
-    it("trata falhas inesperadas com mensagem genérica", async () => {
-        mocks.create.mockRejectedValue(new Error("timeout"));
+    it("keeps the message but skips field errors for unknown conflict fields", async () => {
+        mocks.registerUser.mockRejectedValue(new ConflictError("username", "Username already exists."));
+
+        const state = await signUpUser(initialActionState, buildFormData(valid));
+
+        expect(state.message).toBe("Username already exists.");
+        expect(state.fieldErrors).toBeUndefined();
+    });
+
+    it("handles unexpected failures with a generic message", async () => {
+        mocks.registerUser.mockRejectedValue(new Error("timeout"));
 
         const state = await signUpUser(initialActionState, buildFormData(valid));
         expect(state.message).toBe(GENERIC_ERROR_MESSAGE);
@@ -188,7 +187,7 @@ describe("signUpUser", () => {
 });
 
 describe("signOutUser", () => {
-    it("encerra a sessão via Auth.js", async () => {
+    it("ends the session through Auth.js", async () => {
         mocks.signOut.mockResolvedValue(undefined);
         await signOutUser();
         expect(mocks.signOut).toHaveBeenCalledOnce();

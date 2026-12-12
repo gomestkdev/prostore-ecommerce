@@ -1,10 +1,10 @@
 import "server-only";
-import { getLogger, measure } from "@/lib/logger";
+import { getLogger, measure, type MeasureOptions } from "@/lib/logger";
 
 /**
- * Wrapper genérico para consultas ao banco: registra duração e erros
- * (com stack trace) de forma padronizada e relança a falha para que o
- * `error.tsx` mais próximo a trate.
+ * Generic wrapper for database operations: logs duration and failures (with
+ * stack trace) in a uniform way and rethrows, so the caller (service, action
+ * or the nearest `error.tsx`) decides how to handle the error.
  */
 
 const log = getLogger("data");
@@ -12,9 +12,10 @@ const log = getLogger("data");
 export function runQuery<T>(
     name: string,
     fn: () => Promise<T>,
-    context: Record<string, unknown> = {}
+    context: Record<string, unknown> = {},
+    options: MeasureOptions = {}
 ): Promise<T> {
-    return measure(log, name, fn, context);
+    return measure(log, name, fn, context, options);
 }
 
 export type PaginationInput = {
@@ -26,8 +27,8 @@ export const DEFAULT_PAGE_SIZE = 12;
 export const MAX_PAGE_SIZE = 50;
 
 /**
- * Normaliza parâmetros de paginação (página ≥ 1, tamanho entre 1 e
- * `MAX_PAGE_SIZE`) e devolve `skip`/`take` prontos para o Prisma.
+ * Normalizes pagination input (page ≥ 1, size between 1 and
+ * `MAX_PAGE_SIZE`) and returns `skip`/`take` ready for Prisma.
  */
 export function toPagination({ page = 1, pageSize = DEFAULT_PAGE_SIZE }: PaginationInput = {}) {
     const safePage = Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1;

@@ -7,13 +7,13 @@ import { serialize } from "@/lib/serialize";
 import type { Product } from "@/types";
 
 /**
- * Consultas de produtos (somente leitura), cacheadas com `"use cache"`.
- * Mutações futuras devem invalidar a tag `PRODUCTS_CACHE_TAG`.
+ * Product queries (read-only), cached with `"use cache"`.
+ * Future mutations must invalidate the `PRODUCTS_CACHE_TAG` tag.
  */
 
 export const PRODUCTS_CACHE_TAG = "products";
 
-/** Campos expostos à interface: evita vazar colunas futuras por padrão. */
+/** Columns exposed to the UI: new columns are not leaked by default. */
 const productSelect = {
     id: true,
     name: true,
@@ -32,17 +32,18 @@ const productSelect = {
     updatedAt: true,
 } as const;
 
-/** Registro retornado pelo Prisma (datas como `Date`; decimais já convertidos pela extensão do client). */
+/** Record returned by Prisma (dates as `Date`; decimals already converted by the client extension). */
 export type ProductRecord = Omit<Product, "createdAt" | "updatedAt"> & {
     createdAt: Date;
     updatedAt: Date;
 };
 
-/** Converte o registro do Prisma em `Product` plano e serializável. */
+/** Converts a Prisma record into a plain, serializable `Product`. */
 export function toProduct(record: ProductRecord): Product {
     return serialize(record);
 }
 
+/** Most recent products, newest first (`LATEST_PRODUCTS_LIMIT` by default). */
 export async function getLatestProducts(limit: number = env.LATEST_PRODUCTS_LIMIT): Promise<Product[]> {
     "use cache";
     cacheLife("minutes");
@@ -62,6 +63,7 @@ export async function getLatestProducts(limit: number = env.LATEST_PRODUCTS_LIMI
     return records.map(toProduct);
 }
 
+/** Product by slug, or `null` when it does not exist. */
 export async function getProductBySlug(slug: string): Promise<Product | null> {
     "use cache";
     cacheLife("minutes");

@@ -2,33 +2,43 @@
 
 import { AuthError } from "next-auth";
 import { unstable_rethrow } from "next/navigation";
-import { hash } from "bcrypt-ts-edge";
-import prisma from "@/db/prisma";
 import { signIn, signOut } from "@/auth";
 import { actionFailure, actionSuccess } from "@/lib/action-state";
-import { BCRYPT_SALT_ROUNDS } from "@/lib/constants";
-import { formatError, isUniqueConstraintError } from "@/lib/errors";
+import { ConflictError } from "@/lib/errors";
 import { getLogger, maskEmail } from "@/lib/logger";
 import { parseFormData, toActionFailure } from "@/lib/server/action";
+import { registerUser } from "@/lib/services/user.service";
 import { getSafeCallbackUrl } from "@/lib/utils";
-import { signInFormSchema, signUpFormSchema } from "@/lib/validator";
+import {
+    SIGN_IN_FIELD_NAMES,
+    SIGN_UP_FIELD_NAMES,
+    signInFormSchema,
+    signUpFormSchema,
+    type SignInField,
+    type SignUpField,
+} from "@/lib/validator";
 import type { ActionState } from "@/types";
+
+/**
+ * Authentication server actions. They only orchestrate: validate the
+ * `FormData`, call the user service / Auth.js and translate failures into
+ * an `ActionState` for the form.
+ */
 
 const log = getLogger("user.actions");
 
 const INVALID_CREDENTIALS_MESSAGE = "Invalid email or password.";
 
-const SIGN_IN_FIELDS = ["email", "password"] as const;
-const SIGN_UP_FIELDS = ["name", "email", "password", "confirmPassword"] as const;
+function isSignUpField(value: string): value is SignUpField {
+    return (SIGN_UP_FIELD_NAMES as readonly string[]).includes(value);
+}
 
-export type SignInField = (typeof SIGN_IN_FIELDS)[number];
-export type SignUpField = (typeof SIGN_UP_FIELDS)[number];
-
+/** Signs in with e-mail and password, then redirects to the (internal) `callbackUrl`. */
 export async function signInWithCredentials(
     _prevState: ActionState<SignInField>,
     formData: FormData
 ): Promise<ActionState<SignInField>> {
-    const parsed = parseFormData(signInFormSchema, formData, SIGN_IN_FIELDS);
+    const parsed = parseFormData(signInFormSchema, formData, SIGN_IN_FIELD_NAMES);
 
     if (!parsed.success) {
         log.warn({ fields: Object.keys(parsed.state.fieldErrors ?? {}) }, "Sign-in validation failed");
@@ -43,7 +53,7 @@ export async function signInWithCredentials(
     try {
         log.debug({ email: maskedEmail, redirectTo }, "Credentials sign-in requested");
 
-        // Em caso de sucesso, `signIn` lança um redirect (repassado por `unstable_rethrow`).
+        // On success `signIn` throws a redirect, rethrown by `unstable_rethrow`.
         await signIn("credentials", { ...parsed.data, redirectTo });
 
         return actionSuccess("Signed in successfully.");
@@ -64,16 +74,18 @@ export async function signInWithCredentials(
     }
 }
 
+/** Ends the current session and redirects to the home page. */
 export async function signOutUser(): Promise<void> {
     log.info("Sign-out requested");
     await signOut();
 }
 
+/** Registers a new user and signs them in, then redirects to the (internal) `callbackUrl`. */
 export async function signUpUser(
     _prevState: ActionState<SignUpField>,
     formData: FormData
 ): Promise<ActionState<SignUpField>> {
-    const parsed = parseFormData(signUpFormSchema, formData, SIGN_UP_FIELDS);
+    const parsed = parseFormData(signUpFormSchema, formData, SIGN_UP_FIELD_NAMES);
 
     if (!parsed.success) {
         log.warn({ fields: Object.keys(parsed.state.fieldErrors ?? {}) }, "Sign-up validation failed");
@@ -82,36 +94,27 @@ export async function signUpUser(
 
     const { name, email, password } = parsed.data;
     const redirectTo = getSafeCallbackUrl(formData.get("callbackUrl"));
-    const maskedEmail = maskEmail(email);
     const values = { name, email };
 
     try {
-        const hashedPassword = await hash(password, BCRYPT_SALT_ROUNDS);
+        await registerUser({ name, email, password });
 
-        const user = await prisma.user.create({
-            data: { name, email, password: hashedPassword },
-            select: { id: true },
-        });
-
-        log.info({ userId: user.id, email: maskedEmail }, "User registered");
-
-        // Em caso de sucesso, `signIn` lança um redirect (repassado por `unstable_rethrow`).
+        // On success `signIn` throws a redirect, rethrown by `unstable_rethrow`.
         await signIn("credentials", { email, password, redirectTo });
 
         return actionSuccess("User registered successfully!");
     } catch (error) {
         unstable_rethrow(error);
 
-        if (isUniqueConstraintError(error)) {
-            log.warn({ email: maskedEmail }, "Sign-up rejected: e-mail already registered");
-            const message = formatError(error);
-            return actionFailure(message, { values, fieldErrors: { email: [message] } });
+        if (error instanceof ConflictError) {
+            const fieldErrors = isSignUpField(error.field) ? { [error.field]: [error.message] } : undefined;
+            return actionFailure(error.message, { values, fieldErrors });
         }
 
         return toActionFailure(error, {
             log,
             logMessage: "Sign-up failed",
-            context: { email: maskedEmail },
+            context: { email: maskEmail(email) },
             values,
         });
     }

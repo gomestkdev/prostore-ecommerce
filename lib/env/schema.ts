@@ -1,31 +1,37 @@
 import { z } from "zod";
 
 /**
- * Schemas e funções puras de validação das variáveis de ambiente.
- * Não leem `process.env` diretamente: recebem a fonte por parâmetro, o que
- * permite testá-las de forma isolada. Os pontos de consumo são
- * `lib/env/server.ts` (servidor) e `lib/env/public.ts` (cliente e servidor).
+ * Schemas and pure functions that validate environment variables.
+ * They never read `process.env` directly: the source is a parameter, so they
+ * can be tested in isolation. Consumers are `lib/env/server.ts` (server) and
+ * `lib/env/public.ts` (client and server).
  */
 
 export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace"] as const;
 
 export type EnvSource = Record<string, string | undefined>;
 
-/** Fase do `next build`; nela, segredos de runtime ainda podem estar ausentes. */
+/** `next build` phase; runtime-only secrets may still be missing here. */
 const PRODUCTION_BUILD_PHASE = "phase-production-build";
 
 const DEV_SERVER_URL = "http://localhost:3000";
 
-/** String opcional: valores vazios (`VAR=`) são tratados como ausentes. */
+/** Optional string: empty values (`VAR=`) are treated as missing. */
 const optionalString = z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.string().trim().optional()
 );
 
-/** Booleano declarado como texto (`"true"`/`"false"`); ausente → `undefined`. */
+/** Boolean written as text (`"true"`/`"false"`); missing → `undefined`. */
 const optionalBoolean = z.preprocess(
     (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
     z.enum(["true", "false"]).transform((value) => value === "true").optional()
+);
+
+/** Optional absolute http(s) URL; empty values are treated as missing. */
+const optionalUrl = z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.url({ protocol: /^https?$/, error: "Must be an absolute http(s) URL." }).optional()
 );
 
 const runtimeShape = {
@@ -44,7 +50,7 @@ const logShape = {
     LOG_PRETTY: optionalBoolean,
 };
 
-/** Subconjunto usado pelo logger (também carregado por scripts fora do Next.js, como o seed). */
+/** Subset used by the logger (also loaded by scripts outside Next.js, such as the seed). */
 export const logEnvSchema = z.object({ ...runtimeShape, ...logShape });
 
 export type LogEnv = z.infer<typeof logEnvSchema>;
@@ -61,6 +67,8 @@ export const serverEnvSchema = z
 
         AUTH_SECRET: optionalString,
         NEXTAUTH_SECRET: optionalString,
+        // Optional: Auth.js infers the URL on Vercel and behind proxies (`trustHost`).
+        AUTH_URL: optionalUrl,
 
         LATEST_PRODUCTS_LIMIT: z.coerce.number().int().positive().max(50).default(4),
     })
@@ -73,10 +81,10 @@ export const serverEnvSchema = z
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
 /**
- * Configurações que não impedem a aplicação de servir páginas, mas degradam
- * funcionalidades (ex.: sem segredo, o login falha). São registradas como
- * aviso na inicialização em vez de interromper o servidor, para que um
- * ajuste pendente no provedor não derrube o catálogo público.
+ * Settings that do not prevent the app from serving pages but degrade
+ * features (e.g. without a secret, sign-in fails). They are logged as
+ * startup warnings instead of aborting the server, so a pending provider
+ * setting does not take the public catalog down.
  */
 export function getEnvWarnings(env: ServerEnv): string[] {
     const warnings: string[] = [];
@@ -89,7 +97,7 @@ export function getEnvWarnings(env: ServerEnv): string[] {
     return warnings;
 }
 
-/** Formata os problemas de validação em uma mensagem legível, sem expor valores. */
+/** Formats validation issues into a readable message, without exposing values. */
 export function formatEnvIssues(error: z.ZodError): string {
     return error.issues
         .map((issue) => `  - ${issue.path.join(".") || "(root)"}: ${issue.message}`)
@@ -106,12 +114,12 @@ function parseWith<T extends z.ZodType>(schema: T, source: EnvSource): z.output<
     return result.data;
 }
 
-/** Valida as variáveis do servidor; lança erro descritivo quando inválidas. */
+/** Validates server variables; throws a descriptive error when invalid. */
 export function parseServerEnv(source: EnvSource): ServerEnv {
     return parseWith(serverEnvSchema, source);
 }
 
-/** Valida apenas as variáveis do logger. */
+/** Validates the logger variables only. */
 export function parseLogEnv(source: EnvSource): LogEnv {
     return parseWith(logEnvSchema, source);
 }
@@ -130,9 +138,9 @@ export type PublicEnvSource = {
 };
 
 /**
- * Resolve a URL pública da aplicação. Ordem: `NEXT_PUBLIC_SERVER_URL` →
- * domínio de produção da Vercel → URL do deployment da Vercel. O endereço
- * de desenvolvimento (`localhost`) só é usado fora de produção.
+ * Resolves the public application URL. Order: `NEXT_PUBLIC_SERVER_URL` →
+ * Vercel production domain → Vercel deployment URL. The development address
+ * (`localhost`) is only used outside production.
  */
 export function resolveServerUrl(source: PublicEnvSource): string {
     const candidates = [
@@ -171,6 +179,7 @@ export type PublicEnv = {
     APP_DESCRIPTION: string;
 };
 
+/** Public variables with defaults (never throws, so it is safe in client bundles). */
 export function parsePublicEnv(source: PublicEnvSource): PublicEnv {
     return {
         APP_NAME: source.NEXT_PUBLIC_APP_NAME?.trim() || DEFAULT_APP_NAME,

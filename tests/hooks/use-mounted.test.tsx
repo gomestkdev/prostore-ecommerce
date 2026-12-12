@@ -8,12 +8,12 @@ function Probe() {
 }
 
 describe("useMounted", () => {
-    it("é true após montar no cliente", () => {
+    it("is true after mounting on the client", () => {
         const { result } = renderHook(() => useMounted());
         expect(result.current).toBe(true);
     });
 
-    it("é false na renderização do servidor", () => {
+    it("is false during server rendering", () => {
         expect(renderToString(<Probe />)).toContain("server");
     });
 });

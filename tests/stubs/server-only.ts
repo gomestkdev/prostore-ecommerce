@@ -1,2 +1,2 @@
-// Substituto vazio de `server-only` para o ambiente de testes.
+// Empty stand-in for `server-only` in the test environment.
 export {};

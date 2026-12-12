@@ -1,4 +1,4 @@
-/** Rotas internas da aplicação: fonte única para links e redirecionamentos. */
+/** Internal application routes: single source of truth for links and redirects. */
 export const ROUTES = {
     home: "/",
     signIn: "/sign-in",
@@ -6,7 +6,7 @@ export const ROUTES = {
     cart: "/cart",
 } as const;
 
-/** Caminho da página de detalhes de um produto. */
+/** Path of a product details page (slug is URL-encoded). */
 export function productPath(slug: string): string {
     return `/product/${encodeURIComponent(slug)}`;
 }

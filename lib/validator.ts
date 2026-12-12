@@ -1,11 +1,17 @@
 import { z } from "zod";
 
+/**
+ * Zod schemas shared by server actions, services and Auth.js.
+ * Types and form field names are derived from the schemas, so the
+ * contracts stay in sync with the validation rules.
+ */
+
 const MIN_PASSWORD_LENGTH = 6;
 
 const minString = (field: string, min = 3) =>
     z.string().trim().min(min, `${field} must be at least ${min} characters.`);
 
-/** E-mail normalizado (sem espaços e em minúsculas) antes da validação de formato. */
+/** E-mail normalized (trimmed and lower-cased) before the format check. */
 const emailSchema = z
     .string()
     .trim()
@@ -55,3 +61,11 @@ export const signUpFormSchema = z
 export type InsertProductInput = z.infer<typeof insertProductSchema>;
 export type SignInFormInput = z.infer<typeof signInFormSchema>;
 export type SignUpFormInput = z.infer<typeof signUpFormSchema>;
+
+/** Field names read from the sign-in `FormData`. */
+export const SIGN_IN_FIELD_NAMES = signInFormSchema.keyof().options;
+/** Field names read from the sign-up `FormData`. */
+export const SIGN_UP_FIELD_NAMES = signUpFormSchema.keyof().options;
+
+export type SignInField = keyof SignInFormInput;
+export type SignUpField = keyof SignUpFormInput;

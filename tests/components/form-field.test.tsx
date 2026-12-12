@@ -3,7 +3,7 @@ import { render, screen } from "@testing-library/react";
 import FormField from "@/components/shared/form/form-field";
 
 describe("FormField", () => {
-    it("associa rótulo e input", () => {
+    it("associates label and input", () => {
         render(<FormField name="email" label="Email" type="email" defaultValue="a@b.com" />);
 
         const input = screen.getByLabelText("Email");
@@ -14,7 +14,7 @@ describe("FormField", () => {
         expect(input).not.toHaveAttribute("aria-describedby");
     });
 
-    it("marca o campo inválido e vincula a mensagem de erro", () => {
+    it("marks the field invalid and links the error message", () => {
         render(<FormField name="email" label="Email" errors={["Invalid email address.", "other"]} />);
 
         const input = screen.getByLabelText("Email");
@@ -23,7 +23,7 @@ describe("FormField", () => {
         expect(screen.queryByText("other")).not.toBeInTheDocument();
     });
 
-    it("combina descrição e erro em aria-describedby", () => {
+    it("combines description and error in aria-describedby", () => {
         render(<FormField id="pwd" name="password" label="Password" description="Min 6 chars" errors={["Too short."]} />);
 
         expect(screen.getByLabelText("Password")).toHaveAttribute(

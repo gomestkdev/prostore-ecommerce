@@ -4,6 +4,7 @@ import { APP_NAME, ROUTES } from "@/lib/constants";
 import Logo from "@/public/images/logo.svg";
 import Menu from "@/components/shared/header/menu";
 
+/** Site header: logo/home link and navigation menu. */
 export default function Header() {
     return (
         <header className={"w-full border-b"}>

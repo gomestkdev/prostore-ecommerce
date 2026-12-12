@@ -13,6 +13,7 @@ type ProductPageProps = {
     params: Promise<{ slug: string }>;
 };
 
+/** Product title, description and Open Graph image (reuses the cached query). */
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
     const { slug } = await params;
     const product = await getProductBySlug(slug);
@@ -32,6 +33,7 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     };
 }
 
+/** Product details page; data streams inside `Suspense`. */
 export default function ProductDetailsPage({ params }: ProductPageProps) {
     return (
         <Suspense fallback={ <ProductDetailsSkeleton /> }>
@@ -40,6 +42,7 @@ export default function ProductDetailsPage({ params }: ProductPageProps) {
     );
 }
 
+/** Loads the product and renders gallery, details and purchase card; unknown slugs trigger `notFound()`. */
 async function ProductDetailsContent({ params }: ProductPageProps) {
     const { slug } = await params;
     const product = await getProductBySlug(slug);

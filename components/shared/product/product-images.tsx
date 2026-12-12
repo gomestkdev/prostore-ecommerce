@@ -10,6 +10,7 @@ type ProductImagesProps = {
     className?: string;
 };
 
+/** Product gallery: main image plus selectable thumbnails. */
 export default function ProductImages({ images, alt = "Product image", className }: ProductImagesProps) {
     const [currentImage, setCurrentImage] = useState(0);
 

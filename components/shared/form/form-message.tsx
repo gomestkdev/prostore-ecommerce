@@ -3,12 +3,12 @@ import { cn } from "@/lib/utils";
 
 type FormMessageProps = {
     state: Pick<ActionState, "success" | "message">;
-    /** Exibe também mensagens de sucesso (padrão: apenas erros). */
+    /** Also show success messages (default: errors only). */
     showSuccess?: boolean;
     className?: string;
 };
 
-/** Mensagem geral retornada por uma server action (erro: `alert`; sucesso: `status`). */
+/** General message returned by a server action (error: `alert`; success: `status`). */
 export default function FormMessage({ state, showSuccess = false, className }: FormMessageProps) {
     if (!state.message || (state.success && !showSuccess)) {
         return null;

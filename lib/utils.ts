@@ -1,6 +1,6 @@
 /**
- * Utilitários compartilhados entre servidor e cliente.
- * Não importe aqui nada que dependa de Node.js ou do Prisma.
+ * Utilities shared by server and client code.
+ * Do not import anything that depends on Node.js or Prisma here.
  */
 
 export { cn } from "cn";
@@ -18,9 +18,9 @@ function hasControlCharacters(value: string): boolean {
 }
 
 /**
- * Retorna `value` somente se for um caminho relativo da própria aplicação
- * (ex.: `/product/abc`). URLs absolutas, `//host` e `/\host` são rejeitadas
- * para impedir redirecionamentos abertos (open redirect).
+ * Returns `value` only when it is a relative path of this application
+ * (e.g. `/product/abc`). Absolute URLs, `//host` and `/\host` are rejected
+ * to prevent open redirects.
  */
 export function getSafeCallbackUrl(value: unknown, fallback = DEFAULT_CALLBACK_URL): string {
     if (typeof value !== "string" || !value.startsWith("/")) {
@@ -32,8 +32,7 @@ export function getSafeCallbackUrl(value: unknown, fallback = DEFAULT_CALLBACK_U
         return fallback;
     }
 
-    // Caracteres de controle podem ser descartados pelo navegador, transformando
-    // "/\t/host" em "//host".
+    // Browsers may strip control characters, turning "/\t/host" into "//host".
     if (hasControlCharacters(value)) {
         return fallback;
     }

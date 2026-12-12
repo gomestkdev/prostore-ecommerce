@@ -11,7 +11,7 @@ vi.mock("react-dom", async (importOriginal) => ({
 import SubmitButton from "@/components/shared/form/submit-button";
 
 describe("SubmitButton", () => {
-    it("renderiza botão de envio habilitado", () => {
+    it("renders an enabled submit button", () => {
         formStatus.pending = false;
         render(<SubmitButton pendingLabel="Saving...">Save</SubmitButton>);
 
@@ -21,7 +21,7 @@ describe("SubmitButton", () => {
         expect(button).not.toHaveAttribute("aria-busy");
     });
 
-    it("desabilita e troca o rótulo durante o envio", () => {
+    it("disables itself and swaps the label while submitting", () => {
         formStatus.pending = true;
         render(<SubmitButton pendingLabel="Saving...">Save</SubmitButton>);
 
@@ -30,7 +30,7 @@ describe("SubmitButton", () => {
         expect(button).toHaveAttribute("aria-busy", "true");
     });
 
-    it("mantém o rótulo quando não há pendingLabel", () => {
+    it("keeps the label when there is no pendingLabel", () => {
         formStatus.pending = true;
         render(<SubmitButton>Save</SubmitButton>);
         expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();

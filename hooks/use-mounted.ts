@@ -5,9 +5,9 @@ import { useSyncExternalStore } from "react";
 const subscribe = () => () => {};
 
 /**
- * Indica se o componente já está montado no cliente. Retorna `false` no
- * servidor e durante a hidratação, evitando divergência de markup em UIs
- * que dependem de estado exclusivo do navegador (ex.: tema).
+ * Whether the component is mounted on the client. Returns `false` on the
+ * server and during hydration, preventing markup mismatches in UIs that
+ * depend on browser-only state (e.g. the theme).
  */
 export function useMounted(): boolean {
     return useSyncExternalStore(

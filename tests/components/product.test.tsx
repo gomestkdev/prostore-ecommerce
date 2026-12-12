@@ -7,7 +7,7 @@ import StockBadge from "@/components/shared/product/stock-badge";
 import { buildProduct } from "@/tests/factories";
 
 describe("ProductPrice", () => {
-    it("exibe parte inteira e centavos e anuncia o valor completo", () => {
+    it("shows integer part and cents and announces the full amount", () => {
         const { container } = render(<ProductPrice value="59.9" className="custom" />);
 
         expect(screen.getByText("$59.90")).toHaveClass("sr-only");
@@ -17,7 +17,7 @@ describe("ProductPrice", () => {
 });
 
 describe("StockBadge", () => {
-    it("indica disponibilidade", () => {
+    it("shows availability", () => {
         const { rerender } = render(<StockBadge stock={3} />);
         expect(screen.getByText("In Stock")).toBeInTheDocument();
 
@@ -27,7 +27,7 @@ describe("StockBadge", () => {
 });
 
 describe("ProductCard", () => {
-    it("exibe dados e link para a página do produto", () => {
+    it("shows product data and links to the product page", () => {
         render(<ProductCard product={buildProduct()} />);
 
         expect(screen.getByRole("link", { name: "Polo Sporting Stretch Shirt" })).toHaveAttribute(
@@ -39,14 +39,14 @@ describe("ProductCard", () => {
         expect(screen.getByText("$59.99")).toBeInTheDocument();
     });
 
-    it("indica produto esgotado no lugar do preço", () => {
+    it("shows out of stock instead of the price", () => {
         render(<ProductCard product={buildProduct({ stock: 0 })} />);
 
         expect(screen.getByText("Out of stock.")).toBeInTheDocument();
         expect(screen.queryByText("$59.99")).not.toBeInTheDocument();
     });
 
-    it("carrega a imagem com prioridade quando solicitado", () => {
+    it("loads the image eagerly when requested", () => {
         const { container } = render(<ProductCard product={buildProduct()} priority />);
         expect(container.querySelector("img")).toHaveAttribute("loading", "eager");
     });
@@ -57,7 +57,7 @@ describe("ProductList", () => {
         buildProduct({ id: `id-${index}`, slug: `p-${index}`, name: `Product ${index}` })
     );
 
-    it("renderiza título e respeita o limite", () => {
+    it("renders the title and honors the limit", () => {
         render(<ProductList data={products} title="Newest Arrivals" limit={3} />);
 
         const section = screen.getByRole("region", { name: "Newest Arrivals" });
@@ -65,7 +65,7 @@ describe("ProductList", () => {
         expect(within(section).getAllByRole("link", { name: /Product \d/ })).toHaveLength(3);
     });
 
-    it("exibe estado vazio", () => {
+    it("shows the empty state", () => {
         render(<ProductList data={[]} emptyMessage="Nothing here." />);
         expect(screen.getByText("Nothing here.")).toBeInTheDocument();
     });

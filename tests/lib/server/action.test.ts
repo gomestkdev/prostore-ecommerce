@@ -27,7 +27,7 @@ function fakeLogger() {
 }
 
 describe("readFormFields", () => {
-    it("lê strings e ignora arquivos/ausências", () => {
+    it("reads strings and ignores files/missing entries", () => {
         const formData = buildFormData({ email: "a@b.com" });
         formData.append("password", new Blob(["x"]));
 
@@ -36,7 +36,7 @@ describe("readFormFields", () => {
 });
 
 describe("pickSafeValues", () => {
-    it("remove campos sensíveis e indefinidos", () => {
+    it("drops sensitive and undefined fields", () => {
         expect(
             pickSafeValues({ email: "a@b.com", password: "x", confirmPassword: "x", token: "t", name: undefined })
         ).toEqual({ email: "a@b.com" });
@@ -44,7 +44,7 @@ describe("pickSafeValues", () => {
 });
 
 describe("toFieldErrors", () => {
-    it("agrupa mensagens por campo conhecido", () => {
+    it("groups messages by known field", () => {
         const result = schema.safeParse({ email: "x", password: "1" });
         expect(result.success).toBe(false);
         expect(toFieldErrors(result.error!, FIELDS)).toEqual({
@@ -53,19 +53,19 @@ describe("toFieldErrors", () => {
         });
     });
 
-    it("ignora caminhos fora da lista", () => {
+    it("ignores paths outside the list", () => {
         const error = new z.ZodError([{ code: "custom", path: ["other"], message: "x", input: undefined }]);
         expect(toFieldErrors(error, FIELDS)).toEqual({});
     });
 });
 
 describe("parseFormData", () => {
-    it("retorna os dados validados", () => {
+    it("returns the validated data", () => {
         const result = parseFormData(schema, buildFormData({ email: "a@b.com", password: "123456" }), FIELDS);
         expect(result).toEqual({ success: true, data: { email: "a@b.com", password: "123456" } });
     });
 
-    it("retorna estado de falha com erros por campo, sem devolver a senha", () => {
+    it("returns a failure state with field errors, without echoing the password", () => {
         const result = parseFormData(schema, buildFormData({ email: "bad", password: "1" }), FIELDS);
 
         expect(result.success).toBe(false);
@@ -81,7 +81,7 @@ describe("parseFormData", () => {
 });
 
 describe("toActionFailure", () => {
-    it("registra o erro e devolve mensagem genérica", () => {
+    it("logs the error and returns a generic message", () => {
         const log = fakeLogger();
         const error = new Error("internal detail");
 
@@ -91,7 +91,7 @@ describe("toActionFailure", () => {
         expect(log.error).toHaveBeenCalledWith({ id: 1, err: error }, "failed");
     });
 
-    it("relança erros de controle do Next.js (redirect)", () => {
+    it("rethrows Next.js control-flow errors (redirect)", () => {
         const log = fakeLogger();
         let redirectError: unknown;
         try {

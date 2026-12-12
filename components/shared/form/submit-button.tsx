@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 
 type SubmitButtonProps = Omit<ComponentProps<typeof Button>, "type" | "children"> & {
     children: ReactNode;
-    /** Rótulo exibido enquanto o formulário pai está pendente. */
+    /** Label shown while the parent form is pending. */
     pendingLabel?: ReactNode;
 };
 
-/** Botão de envio que se desabilita (e sinaliza `aria-busy`) durante o envio do formulário pai. */
+/** Submit button that disables itself (and sets `aria-busy`) while the parent form is submitting. */
 export default function SubmitButton({
     children,
     pendingLabel,

@@ -1,7 +1,7 @@
-import type { FormFieldConfig } from "@/components/shared/form/types";
-import type { SignInField, SignUpField } from "@/lib/actions/user.actions";
+import type { SignInField, SignUpField } from "@/lib/validator";
+import type { FormFieldConfig } from "@/types";
 
-/** Configuração declarativa dos campos dos formulários de autenticação. */
+/** Declarative field configuration for the authentication forms. */
 
 const emailField = {
     name: "email",
@@ -11,7 +11,7 @@ const emailField = {
     required: true,
 } as const satisfies FormFieldConfig<"email">;
 
-export const SIGN_IN_FIELDS: readonly FormFieldConfig<SignInField>[] = [
+export const SIGN_IN_FORM_FIELDS: readonly FormFieldConfig<SignInField>[] = [
     emailField,
     {
         name: "password",
@@ -22,7 +22,7 @@ export const SIGN_IN_FIELDS: readonly FormFieldConfig<SignInField>[] = [
     },
 ];
 
-export const SIGN_UP_FIELDS: readonly FormFieldConfig<SignUpField>[] = [
+export const SIGN_UP_FORM_FIELDS: readonly FormFieldConfig<SignUpField>[] = [
     { name: "name", label: "Name", type: "text", autoComplete: "name", required: true },
     emailField,
     {

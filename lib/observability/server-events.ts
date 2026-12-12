@@ -3,8 +3,8 @@ import { getEnvWarnings, parseServerEnv } from "@/lib/env/schema";
 import { LOG_FILE_PATH, getLogger, logger } from "@/lib/logger";
 
 /**
- * Handlers de observabilidade do servidor, carregados por `instrumentation.ts`
- * apenas no runtime Node.js.
+ * Server observability handlers, loaded by `instrumentation.ts` in the
+ * Node.js runtime only.
  */
 
 const log = getLogger("server");
@@ -12,10 +12,9 @@ const log = getLogger("server");
 type RequestErrorArgs = Parameters<Instrumentation.onRequestError>;
 
 /**
- * Valida as variáveis de ambiente na inicialização do servidor. Variáveis
- * inválidas ou ausentes que impedem o funcionamento (ex.: `DATABASE_URL`)
- * interrompem a inicialização; configurações que apenas degradam recursos
- * são registradas como aviso.
+ * Validates environment variables at server startup. Missing or invalid
+ * variables the app cannot run without (e.g. `DATABASE_URL`) abort startup;
+ * settings that only degrade features are logged as warnings.
  */
 export function validateEnvironment(): void {
     try {
@@ -29,6 +28,7 @@ export function validateEnvironment(): void {
     }
 }
 
+/** Logs runtime details once per server instance. */
 export function logServerStart(): void {
     log.info(
         {
@@ -41,13 +41,14 @@ export function logServerStart(): void {
     );
 }
 
+/** Logs an unhandled request error with stack trace, digest and route context. */
 export function logRequestError(...[error, request, context]: RequestErrorArgs): void {
     const digest =
         typeof error === "object" && error !== null && "digest" in error
             ? String(error.digest)
             : undefined;
 
-    // Cabeçalhos não são registrados integralmente para não expor cookies de sessão.
+    // Headers are not logged in full to avoid exposing session cookies.
     log.error(
         {
             err: error,

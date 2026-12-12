@@ -6,7 +6,7 @@ type ProductPriceProps = {
     className?: string;
 };
 
-/** Preço com símbolo e centavos sobrescritos; o valor completo é anunciado a leitores de tela. */
+/** Price with superscript symbol and cents; the full amount is announced to screen readers. */
 export default function ProductPrice({ value, className }: ProductPriceProps) {
     const { integer, cents } = splitPrice(value);
 

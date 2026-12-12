@@ -1,8 +1,8 @@
-import Link from "next/link";
 import EmptyState from "@/components/shared/feedback/empty-state";
-import { Button } from "@/components/ui/button";
+import ButtonLink from "@/components/shared/navigation/button-link";
 import { ROUTES } from "@/lib/constants/routes";
 
+/** 404 for unknown product slugs (rendered by `notFound()` in the product page). */
 export default function ProductNotFound() {
     return (
         <EmptyState
@@ -10,9 +10,9 @@ export default function ProductNotFound() {
             title="Product not found"
             description="The product you are looking for does not exist or is no longer available."
             action={
-                <Button variant="outline" nativeButton={false} render={<Link href={ROUTES.home} />}>
+                <ButtonLink variant="outline" href={ROUTES.home}>
                     Back to products
-                </Button>
+                </ButtonLink>
             }
         />
     );

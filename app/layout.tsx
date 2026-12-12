@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SERVER_URL),
 };
 
+/** Root HTML layout: font, theme provider and global metadata. */
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (
       <html

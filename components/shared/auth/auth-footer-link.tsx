@@ -6,7 +6,7 @@ type AuthFooterLinkProps = {
     label: string;
 };
 
-/** Linha auxiliar dos formulários de autenticação (ex.: "Don't have an account? Sign Up"). */
+/** Helper line below the authentication forms (e.g. "Don't have an account? Sign Up"). */
 export default function AuthFooterLink({ prompt, href, label }: AuthFooterLinkProps) {
     return (
         <p className="text-sm text-center text-muted-foreground">

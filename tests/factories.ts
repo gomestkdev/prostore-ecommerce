@@ -1,6 +1,6 @@
 import type { Product } from "@/types";
 
-/** Produto de exemplo para testes; sobrescreva apenas o necessário. */
+/** Sample product for tests; override only what matters. */
 export function buildProduct(overrides: Partial<Product> = {}): Product {
     return {
         id: "00000000-0000-0000-0000-000000000001",
@@ -22,7 +22,7 @@ export function buildProduct(overrides: Partial<Product> = {}): Product {
     };
 }
 
-/** Monta um `FormData` a partir de um objeto simples. */
+/** Builds a `FormData` from a plain object. */
 export function buildFormData(values: Record<string, string>): FormData {
     const formData = new FormData();
     for (const [key, value] of Object.entries(values)) {

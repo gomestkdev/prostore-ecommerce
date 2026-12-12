@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { UserIcon } from "lucide-react";
 import { auth } from "@/auth";
+import ButtonLink from "@/components/shared/navigation/button-link";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -14,21 +14,23 @@ import {
 import { signOutUser } from "@/lib/actions/user.actions";
 import { ROUTES } from "@/lib/constants/routes";
 
+/** Placeholder shown while the session is resolved. */
 export function UserButtonFallback() {
     return <div aria-hidden className="h-8 w-8 rounded-full bg-muted animate-pulse" />;
 }
 
+/** Sign-in link for visitors or user menu (name, e-mail, sign-out) for authenticated users. */
 export default async function UserButton() {
-    // Marca o trecho como dinâmico antes de ler a sessão: o Auth.js usa `crypto`,
-    // o que não é permitido durante o prerender com Cache Components.
+    // Mark this subtree as dynamic before reading the session: Auth.js uses `crypto`,
+    // which is not allowed during prerendering with Cache Components.
     await connection();
     const session = await auth();
 
     if (!session?.user) {
         return (
-            <Button variant="default" nativeButton={false} render={<Link href={ROUTES.signIn} />}>
+            <ButtonLink variant="default" href={ROUTES.signIn}>
                 <UserIcon /> Sign In
-            </Button>
+            </ButtonLink>
         );
     }
 

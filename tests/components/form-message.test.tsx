@@ -3,17 +3,17 @@ import { render, screen } from "@testing-library/react";
 import FormMessage from "@/components/shared/form/form-message";
 
 describe("FormMessage", () => {
-    it("não renderiza sem mensagem", () => {
+    it("renders nothing without a message", () => {
         const { container } = render(<FormMessage state={{ success: false, message: "" }} />);
         expect(container).toBeEmptyDOMElement();
     });
 
-    it("exibe erro como alerta", () => {
+    it("shows errors as an alert", () => {
         render(<FormMessage state={{ success: false, message: "Invalid email or password." }} />);
         expect(screen.getByRole("alert")).toHaveTextContent("Invalid email or password.");
     });
 
-    it("oculta sucesso por padrão e exibe com showSuccess", () => {
+    it("hides success by default and shows it with showSuccess", () => {
         const state = { success: true, message: "Saved." };
         const { rerender, container } = render(<FormMessage state={state} />);
         expect(container).toBeEmptyDOMElement();

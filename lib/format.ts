@@ -1,22 +1,22 @@
 /**
- * Formatação de valores para exibição (servidor e cliente).
+ * Value formatting for display (server and client).
  */
 
 const DEFAULT_LOCALE = "en-US";
 const DEFAULT_CURRENCY = "USD";
 
-/** Converte `number | string` em número finito; valores inválidos viram `0`. */
+/** Converts `number | string` into a finite number; invalid values become `0`. */
 export function toNumber(value: number | string): number {
     const parsed = typeof value === "number" ? value : Number(value);
     return Number.isFinite(parsed) ? parsed : 0;
 }
 
-/** Número com exatamente duas casas decimais (arredondado): `10` → `"10.00"`. */
+/** Number with exactly two (rounded) decimal places: `10` → `"10.00"`. */
 export function formatNumberWithDecimal(value: number | string): string {
     return toNumber(value).toFixed(2);
 }
 
-/** Valor monetário localizado: `1234.5` → `"$1,234.50"`. */
+/** Localized currency amount: `1234.5` → `"$1,234.50"`. */
 export function formatCurrency(
     value: number | string,
     { locale = DEFAULT_LOCALE, currency = DEFAULT_CURRENCY } = {}
@@ -29,19 +29,19 @@ export function formatCurrency(
     }).format(toNumber(value));
 }
 
-/** Separa um preço em parte inteira e centavos: `19.9` → `{ integer: "19", cents: "90" }`. */
+/** Splits a price into integer part and cents: `19.9` → `{ integer: "19", cents: "90" }`. */
 export function splitPrice(value: number | string): { integer: string; cents: string } {
     const [integer, cents] = formatNumberWithDecimal(value).split(".");
     return { integer, cents };
 }
 
-/** Data em formato curto localizado: `2026-12-12T00:00:00Z` → `"Dec 12, 2026"`. */
+/** Localized medium date (UTC): `2026-12-12T00:00:00Z` → `"Dec 12, 2026"`. */
 export function formatDate(value: Date | string, locale = DEFAULT_LOCALE): string {
     const date = typeof value === "string" ? new Date(value) : value;
     return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(date);
 }
 
-/** Gera um slug URL-safe: `"Polo Shirt Classic!"` → `"polo-shirt-classic"`. */
+/** URL-safe slug: `"Polo Shirt Classic!"` → `"polo-shirt-classic"`. */
 export function slugify(value: string): string {
     return value
         .normalize("NFD")

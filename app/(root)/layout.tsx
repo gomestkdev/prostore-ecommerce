@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Header from "@/components/shared/header";
 import Footer from "@/components/shared/footer";
 
+/** Store layout: header, main content and footer. */
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
     return (
         <div className={"flex min-h-screen flex-col"}>

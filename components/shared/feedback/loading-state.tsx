@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type LoadingStateProps = {
-    /** Texto anunciado a leitores de tela. */
+    /** Text announced to screen readers. */
     label?: string;
-    /** Conteúdo visual (skeleton); padrão: texto do `label`. */
+    /** Visual content (skeleton); defaults to the `label` text. */
     children?: ReactNode;
     className?: string;
 };
 
-/** Região de carregamento acessível (`role="status"` + `aria-busy`) usada como fallback de `Suspense`. */
+/** Accessible loading region (`role="status"` + `aria-busy`) used as a `Suspense` fallback. */
 export default function LoadingState({ label = "Loading...", children, className }: LoadingStateProps) {
     return (
         <div role="status" aria-busy="true" aria-live="polite" className={cn(className)}>

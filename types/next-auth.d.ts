@@ -1,7 +1,7 @@
 import type { DefaultSession } from "next-auth";
 
 /**
- * Extensão dos tipos do Auth.js com os campos próprios da aplicação.
+ * Auth.js type augmentation with application-specific fields.
  */
 declare module "next-auth" {
     interface Session {
@@ -16,7 +16,7 @@ declare module "next-auth" {
     }
 }
 
-// O tipo JWT é definido em @auth/core (reexportado por next-auth/jwt).
+// The JWT type is declared in @auth/core (re-exported by next-auth/jwt).
 declare module "@auth/core/jwt" {
     interface JWT {
         role?: string;

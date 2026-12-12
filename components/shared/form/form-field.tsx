@@ -6,17 +6,17 @@ import { cn } from "@/lib/utils";
 type FormFieldProps = Omit<ComponentProps<"input">, "id" | "name"> & {
     name: string;
     label: string;
-    /** Id do input; padrão: `name`. */
+    /** Input id; defaults to `name`. */
     id?: string;
     description?: string;
-    /** Mensagens de erro do campo; a primeira é exibida. */
+    /** Field error messages; the first one is displayed. */
     errors?: string[];
     containerClassName?: string;
 };
 
 /**
- * Campo `Label + Input` acessível: associa rótulo, descrição e erro ao input
- * via `htmlFor`, `aria-describedby` e `aria-invalid`.
+ * Accessible `Label + Input` field: ties label, description and error to the
+ * input through `htmlFor`, `aria-describedby` and `aria-invalid`.
  */
 export default function FormField({
     name,

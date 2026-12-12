@@ -4,29 +4,28 @@ import { useActionState, type ReactNode } from "react";
 import FormField from "@/components/shared/form/form-field";
 import FormMessage from "@/components/shared/form/form-message";
 import SubmitButton from "@/components/shared/form/submit-button";
-import type { FormFieldConfig } from "@/components/shared/form/types";
 import { initialActionState } from "@/lib/action-state";
 import { cn } from "@/lib/utils";
-import type { ActionState, FormAction } from "@/types";
+import type { ActionState, FormAction, FormFieldConfig } from "@/types";
 
 export type ActionFormProps<TField extends string> = {
-    /** Server action compatível com `useActionState`. */
+    /** Server action compatible with `useActionState`. */
     action: FormAction<TField>;
     fields: readonly FormFieldConfig<TField>[];
     submitLabel: ReactNode;
     pendingLabel?: ReactNode;
-    /** Campos ocultos adicionais (ex.: `callbackUrl`). */
+    /** Extra hidden fields (e.g. `callbackUrl`). */
     hiddenFields?: Record<string, string>;
-    /** Conteúdo após a mensagem (links auxiliares etc.). */
+    /** Content rendered after the message (helper links, etc.). */
     footer?: ReactNode;
     className?: string;
 };
 
 /**
- * Formulário genérico orientado a configuração: liga uma server action ao
- * `useActionState`, renderiza os campos, o botão de envio com estado pendente
- * e a mensagem de retorno. Erros por campo e valores não sensíveis devolvidos
- * pela action são reaplicados automaticamente.
+ * Generic, configuration-driven form: binds a server action to
+ * `useActionState` and renders the fields, a submit button with pending
+ * state and the result message. Per-field errors and non-sensitive values
+ * returned by the action are re-applied automatically.
  */
 export default function ActionForm<TField extends string>({
     action,

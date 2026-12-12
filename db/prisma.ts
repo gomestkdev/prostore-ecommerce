@@ -10,6 +10,7 @@ const log = getLogger("prisma");
 
 neonConfig.webSocketConstructor = ws;
 
+/** Creates the Prisma client (Neon adapter) with log forwarding and decimal → string fields. */
 function createPrismaClient() {
     const adapter = new PrismaNeon({ connectionString: env.DATABASE_URL });
 
@@ -31,8 +32,8 @@ function createPrismaClient() {
 
     log.debug("Prisma client initialized (Neon adapter)");
 
-    // `price` e `rating` são `Decimal` no banco; expostos como string para
-    // preservar a precisão ao cruzar a fronteira servidor → cliente.
+    // `price` and `rating` are `Decimal` in the database; exposed as strings to
+    // keep precision when crossing the server → client boundary.
     return basePrisma.$extends({
         result: {
             product: {
@@ -59,6 +60,7 @@ const globalForPrisma = globalThis as unknown as {
     prisma?: ExtendedPrismaClient;
 };
 
+// Reuse a single client across HMR reloads in development.
 const prisma = globalForPrisma.prisma ?? createPrismaClient();
 
 if (!env.isProduction) {

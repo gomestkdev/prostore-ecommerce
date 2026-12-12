@@ -20,6 +20,7 @@ const THEMES = [
     { value: "system", label: "System", Icon: SunMoon },
 ] as const;
 
+/** Light/dark/system theme switcher. Renders only after mount to avoid hydration mismatches. */
 export default function ModeToggle() {
     const mounted = useMounted();
     const { theme, setTheme } = useTheme();

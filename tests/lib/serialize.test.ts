@@ -4,7 +4,7 @@ import { Prisma } from "@/lib/generated/prisma/client";
 import { serialize, type Serialized } from "@/lib/serialize";
 
 describe("serialize", () => {
-    it("converte Date em ISO e Decimal em string, recursivamente", () => {
+    it("recursively converts Date to ISO and Decimal to string", () => {
         const input = {
             price: new Prisma.Decimal("59.90"),
             createdAt: new Date("2026-12-01T10:00:00.000Z"),
@@ -24,13 +24,13 @@ describe("serialize", () => {
         });
     });
 
-    it("preserva primitivos", () => {
+    it("keeps primitives", () => {
         expect(serialize("a")).toBe("a");
         expect(serialize(1)).toBe(1);
         expect(serialize(undefined)).toBeUndefined();
     });
 
-    it("produz objeto plano, sem protótipo de classe", () => {
+    it("produces a plain object without a class prototype", () => {
         class Box {
             constructor(public value: number) {}
         }
@@ -38,7 +38,7 @@ describe("serialize", () => {
         expect(Object.getPrototypeOf(result)).toBe(Object.prototype);
     });
 
-    it("tipa o resultado com Date → string", () => {
+    it("types the result with Date → string", () => {
         expectTypeOf<Serialized<{ at: Date; n: number }>>().toEqualTypeOf<{ at: string; n: number }>();
     });
 });

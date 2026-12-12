@@ -5,7 +5,7 @@ import ErrorState, { getErrorDigest } from "@/components/shared/feedback/error-s
 import LoadingState from "@/components/shared/feedback/loading-state";
 
 describe("EmptyState", () => {
-    it("renderiza título, descrição e ação", () => {
+    it("renders title, description and action", () => {
         render(<EmptyState title="No products" description="Try again later" action={<button>Reload</button>} />);
 
         expect(screen.getByText("No products")).toBeInTheDocument();
@@ -15,7 +15,7 @@ describe("EmptyState", () => {
 });
 
 describe("LoadingState", () => {
-    it("expõe região de status acessível", () => {
+    it("exposes an accessible status region", () => {
         render(<LoadingState label="Loading products..." />);
 
         const status = screen.getByRole("status");
@@ -25,7 +25,7 @@ describe("LoadingState", () => {
 });
 
 describe("ErrorState", () => {
-    it("exibe mensagem genérica, digest e permite nova tentativa", () => {
+    it("shows a generic message and the digest, and allows retrying", () => {
         vi.spyOn(console, "error").mockImplementation(() => {});
         const retry = vi.fn();
         const error = Object.assign(new Error("secret internal detail"), { digest: "abc123" });
@@ -42,7 +42,7 @@ describe("ErrorState", () => {
 });
 
 describe("getErrorDigest", () => {
-    it("extrai digest apenas quando é string", () => {
+    it("extracts the digest only when it is a string", () => {
         expect(getErrorDigest({ digest: "x" })).toBe("x");
         expect(getErrorDigest({ digest: 1 })).toBeUndefined();
         expect(getErrorDigest("boom")).toBeUndefined();

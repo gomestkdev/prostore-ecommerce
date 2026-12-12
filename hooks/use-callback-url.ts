@@ -4,8 +4,8 @@ import { useSearchParams } from "next/navigation";
 import { getSafeCallbackUrl } from "@/lib/utils";
 
 /**
- * Lê o parâmetro `callbackUrl` da URL atual, aceitando apenas caminhos
- * internos da aplicação. Retorna `/` quando ausente ou inválido.
+ * Reads the `callbackUrl` search param of the current URL, accepting only
+ * internal application paths. Returns `/` when missing or invalid.
  */
 export function useCallbackUrl(): string {
     const searchParams = useSearchParams();

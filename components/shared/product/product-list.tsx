@@ -10,7 +10,7 @@ type ProductListProps = {
     emptyMessage?: string;
 };
 
-/** Grade responsiva de produtos com título opcional e estado vazio. */
+/** Responsive product grid with optional title and empty state. */
 export default function ProductList({
     data,
     title,

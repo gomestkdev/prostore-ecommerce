@@ -1,7 +1,7 @@
 import Skeleton from "@/components/shared/feedback/skeleton";
 import LoadingState from "@/components/shared/feedback/loading-state";
 
-/** Placeholder da grade de produtos durante o streaming. */
+/** Product grid placeholder while streaming. */
 export function ProductListSkeleton({ count = 4 }: { count?: number }) {
     return (
         <LoadingState label="Loading products..." className="my-10">
@@ -15,7 +15,7 @@ export function ProductListSkeleton({ count = 4 }: { count?: number }) {
     );
 }
 
-/** Placeholder da página de detalhes do produto. */
+/** Product details page placeholder. */
 export function ProductDetailsSkeleton() {
     return (
         <LoadingState label="Loading product..." className="grid grid-cols-1 md:grid-cols-5 gap-6 py-5">

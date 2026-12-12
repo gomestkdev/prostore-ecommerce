@@ -4,8 +4,8 @@ import ActionForm, { type ActionFormProps } from "@/components/shared/form/actio
 import { useCallbackUrl } from "@/hooks/use-callback-url";
 
 /**
- * `ActionForm` com o `callbackUrl` (já validado) da URL atual como campo
- * oculto, usado pelas server actions para redirecionar após o login.
+ * `ActionForm` that adds the (already validated) `callbackUrl` of the current
+ * URL as a hidden field, used by the server actions to redirect after sign-in.
  */
 export default function AuthForm<TField extends string>(props: ActionFormProps<TField>) {
     const callbackUrl = useCallbackUrl();

@@ -7,7 +7,7 @@ type ErrorPageProps = {
     retry: () => void;
 };
 
-/** Fronteira de erro das rotas: mensagem genérica, `digest` para suporte e nova tentativa. */
+/** Route error boundary: generic message, `digest` for support and a retry action. */
 export default function ErrorPage({ error, retry }: ErrorPageProps) {
     return (
         <main className="flex min-h-screen items-center justify-center px-4">

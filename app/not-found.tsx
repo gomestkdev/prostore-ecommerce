@@ -1,9 +1,9 @@
 import Image from "next/image";
-import Link from "next/link";
 import { APP_NAME, ROUTES } from "@/lib/constants";
-import { Button } from "@/components/ui/button";
+import ButtonLink from "@/components/shared/navigation/button-link";
 import Logo from "@/public/images/logo.svg";
 
+/** Global 404 page. */
 export default function NotFoundPage() {
     return (
         <main className={"flex flex-col items-center justify-center min-h-screen px-4"}>
@@ -19,13 +19,9 @@ export default function NotFoundPage() {
                 <h1 className={"text-3xl font-bold"}>Not Found</h1>
                 <p className={"text-destructive"}>Could not find requested page.</p>
 
-                <Button
-                    variant={"outline"}
-                    nativeButton={ false }
-                    render={ <Link href={ ROUTES.home } /> }
-                >
+                <ButtonLink variant={"outline"} href={ ROUTES.home }>
                     Back To Home
-                </Button>
+                </ButtonLink>
             </div>
         </main>
     );

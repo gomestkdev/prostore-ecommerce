@@ -1,9 +1,8 @@
 import { Suspense } from "react";
-import Link from "next/link";
 import { EllipsisVertical, ShoppingCart } from "lucide-react";
 import ModeToggle from "@/components/shared/header/mode-toggle";
+import ButtonLink from "@/components/shared/navigation/button-link";
 import UserButton, { UserButtonFallback } from "@/components/shared/header/user-button";
-import { Button } from "@/components/ui/button";
 import {
     Sheet,
     SheetContent,
@@ -13,13 +12,14 @@ import {
 } from "@/components/ui/sheet";
 import { ROUTES } from "@/lib/constants/routes";
 
+/** Theme toggle, cart link and user button, shared by the desktop and mobile menus. */
 function MenuItems() {
     return (
         <>
             <ModeToggle />
-            <Button variant={"ghost"} nativeButton={ false } render={ <Link href={ ROUTES.cart } /> }>
+            <ButtonLink variant={"ghost"} href={ ROUTES.cart }>
                 <ShoppingCart /> Cart
-            </Button>
+            </ButtonLink>
             <Suspense fallback={ <UserButtonFallback /> }>
                 <UserButton />
             </Suspense>
@@ -27,6 +27,7 @@ function MenuItems() {
     );
 }
 
+/** Header navigation: inline on desktop, inside a sheet on mobile. */
 export default function Menu() {
     return (
         <div className={"flex justify-end gap-3"}>

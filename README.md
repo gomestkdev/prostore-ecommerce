@@ -72,71 +72,111 @@ As variáveis são validadas com Zod em `lib/env/` no carregamento dos módulos 
 |---|---|---|
 | `DATABASE_URL` | sim | String de conexão PostgreSQL usada pela aplicação, pelo Prisma CLI e pelo seed |
 | `AUTH_SECRET` | em produção | Chave de assinatura/criptografia dos JWTs do Auth.js (`npx auth secret`). `NEXTAUTH_SECRET` é aceita como alternativa legada. Ausente em produção, gera aviso na inicialização (o catálogo continua no ar, mas o login falha) |
-| `AUTH_URL` | fora da Vercel | URL pública usada pelo Auth.js para montar redirects |
+| `AUTH_URL` | não | URL pública absoluta (`http`/`https`) usada pelo Auth.js. Validada quando definida. Com `trustHost: true`, o Auth.js a infere dos cabeçalhos na Vercel e atrás de proxy reverso |
 | `NEXT_PUBLIC_APP_NAME` | não | Nome exibido na interface (padrão `Prostore`) |
 | `NEXT_PUBLIC_APP_DESCRIPTION` | não | Descrição usada nos metadados |
 | `NEXT_PUBLIC_SERVER_URL` | em produção fora da Vercel | URL base para metadados. Na Vercel, usa `VERCEL_PROJECT_PRODUCTION_URL`/`VERCEL_URL` quando ausente. `http://localhost:3000` só é usado fora de produção |
 | `LATEST_PRODUCTS_LIMIT` | não | Quantidade de produtos na home: inteiro de 1 a 50 (padrão `4`) |
 | `LOG_LEVEL` | não | `fatal`, `error`, `warn`, `info`, `debug` ou `trace` |
-| `LOG_TO_FILE` | não | `true`/`false`: grava em arquivo (padrão `true`, exceto na Vercel e nos testes) |
-| `LOG_DIR` | não | Diretório do arquivo de log (padrão `./logs`) |
+| `LOG_TO_FILE` | não | `true`/`false`: grava `logs/app.log` **somente em desenvolvimento local** (padrão `true` em dev, `false` nos testes). Ignorada em produção e na Vercel |
+| `LOG_DIR` | não | Diretório do arquivo de log em desenvolvimento (padrão `./logs`) |
 | `LOG_PRETTY` | não | `true` força saída formatada no console em produção |
 | `ALLOW_PRODUCTION_SEED` | não | `true` libera o seed com `NODE_ENV=production` |
 
 ## Arquitetura
 
+A aplicação é organizada em camadas com dependências unidirecionais: cada camada só conhece a camada imediatamente abaixo e os contratos compartilhados.
+
+```
+ Navegador
+    │  HTTP (página, server action, rota de API)
+    ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ proxy.ts           log da requisição + x-request-id                  │
+└──────────────────────────────────────────────────────────────────────┘
+    │
+    ▼
+┌──────────────────────────────────────────────────────────────────────┐
+│ APRESENTAÇÃO       app/ (rotas, layouts, metadata, error/not-found)  │
+│                    components/shared/ (RSC + ilhas "use client")     │
+└──────────────────────────────────────────────────────────────────────┘
+    │ leitura (RSC)                         │ envio de formulário
+    │                                       ▼
+    │                ┌─────────────────────────────────────────────────┐
+    │                │ ORQUESTRAÇÃO   lib/actions/*.actions.ts         │
+    │                │                ("use server" + lib/server/)     │
+    │                │ valida FormData → chama serviço → ActionState   │
+    │                └─────────────────────────────────────────────────┘
+    │                                       │
+    │                                       ▼
+    │                ┌─────────────────────────────────────────────────┐
+    │                │ REGRAS DE NEGÓCIO   lib/services/*.service.ts   │
+    │                │ hash/compare de senha, política de nome,        │
+    │                │ erros de domínio (ConflictError)                │◄── auth.ts
+    │                └─────────────────────────────────────────────────┘   (Auth.js)
+    ▼                                       │
+┌──────────────────────────────────────────────────────────────────────┐
+│ ACESSO A DADOS     lib/data/*.queries.ts                             │
+│                    runQuery (duração/erros), select explícito,       │
+│                    "use cache", serialização Decimal/Date → string   │
+└──────────────────────────────────────────────────────────────────────┘
+    │
+    ▼
+ db/prisma.ts  →  PostgreSQL (Neon)
+
+ CONTRATOS (todas as camadas): lib/validator.ts (Zod + z.infer), types/
+ TRANSVERSAIS: lib/env/ (validação de ambiente), lib/logger.ts, lib/errors.ts
+```
+
+| Pasta | Camada | Responsabilidade |
+|---|---|---|
+| `app/` | Apresentação | Rotas, layouts, metadata, `loading`/`error`/`not-found`. Server Components; buscam dados só via `lib/data/` |
+| `components/shared/` | Apresentação | Componentes reutilizáveis por domínio (`form`, `feedback`, `auth`, `product`, `header`, `footer`, `navigation`) |
+| `components/ui/` | Apresentação | Primitivos shadcn/Base UI (gerados; evitar edição manual) |
+| `hooks/` | Apresentação | Hooks de cliente (`useCallbackUrl`, `useMounted`) |
+| `lib/actions/` | Orquestração | Server actions: validam entrada, chamam serviços/Auth.js e devolvem `ActionState` |
+| `lib/server/` | Orquestração | Helpers genéricos de actions (`parseFormData`, `toActionFailure`) |
+| `lib/services/` | Negócio | Regras de domínio, sem acesso direto ao Prisma |
+| `lib/data/` | Dados | Consultas/escritas Prisma, cache, paginação e serialização |
+| `lib/validator.ts`, `types/` | Contratos | Schemas Zod, tipos derivados (`z.infer`) e tipos compartilhados (`Product`, `AuthUser`, `ActionState`, `FormFieldConfig`) |
+| `lib/env/` | Transversal | Validação das variáveis de ambiente |
+| `lib/observability/`, `proxy.ts`, `instrumentation.ts` | Transversal | Logs de requisição, inicialização e erros não tratados |
+| `lib/constants/` | Transversal | Constantes, rotas (`ROUTES`, `productPath`) e configuração declarativa dos formulários |
+| `db/` | Dados | Client Prisma (singleton, adapter Neon) e seed |
+| `tests/` | — | Suíte Vitest, espelhando a estrutura do código |
+
 ```
 .
-├── app/                          # Rotas (App Router): Server Components por padrão
-│   ├── (auth)/                   # Login e cadastro (layout centralizado)
-│   │   ├── sign-in/page.tsx      # Composição declarativa: AuthPage + AuthForm + campos
-│   │   └── sign-up/page.tsx
-│   ├── (root)/                   # Loja (header + footer)
-│   │   ├── page.tsx              # Home: produtos mais recentes (streaming + skeleton)
-│   │   └── product/[slug]/       # Detalhe do produto, metadata dinâmica e not-found próprio
-│   ├── api/auth/[...nextauth]/   # Handlers HTTP do Auth.js
-│   ├── layout.tsx                # Layout raiz (fonte, tema, metadados)
-│   ├── error.tsx                 # Fronteira de erro das rotas (retry + digest)
-│   ├── global-error.tsx          # Fronteira de erro do layout raiz
-│   └── loading.tsx / not-found.tsx
-├── components/
-│   ├── ui/                       # Primitivos shadcn/Base UI (gerados; evitar edição manual)
-│   └── shared/
-│       ├── form/                 # Módulo genérico de formulários (ver abaixo)
-│       ├── feedback/             # EmptyState, LoadingState, ErrorState, Skeleton
-│       ├── auth/                 # AuthPage, AuthCard, AuthForm, AuthFooterLink, RedirectIfAuthenticated
-│       ├── header/               # Header, menu, alternância de tema, botão do usuário
-│       ├── footer/
-│       └── product/              # ProductCard, ProductList, ProductImages, ProductPrice, StockBadge, skeletons
-├── hooks/                        # useCallbackUrl, useMounted
+├── app/
+│   ├── (auth)/sign-in, sign-up      # AuthPage + AuthForm + campos declarativos
+│   ├── (root)/page.tsx              # Home: produtos mais recentes (streaming + skeleton)
+│   ├── (root)/product/[slug]/       # Detalhe, metadata dinâmica e not-found próprio
+│   ├── api/auth/[...nextauth]/      # Handlers HTTP do Auth.js
+│   └── layout, error, global-error, loading, not-found
+├── components/shared/
+│   ├── form/                        # ActionForm, FormField, SubmitButton, FormMessage
+│   ├── feedback/                    # EmptyState, LoadingState, ErrorState, Skeleton
+│   ├── navigation/                  # ButtonLink
+│   ├── auth/                        # AuthPage, AuthCard, AuthForm, AuthFooterLink, RedirectIfAuthenticated
+│   ├── product/                     # ProductCard, ProductList, ProductImages, ProductPrice, StockBadge, skeletons
+│   └── header/, footer/
 ├── lib/
-│   ├── actions/                  # Server actions ("use server")
-│   ├── data/                     # Consultas cacheadas ("use cache") e wrapper runQuery/paginação
-│   ├── server/                   # Helpers de server actions (parseFormData, toActionFailure)
-│   ├── env/                      # Validação de variáveis de ambiente (Zod)
-│   ├── constants/                # Constantes, rotas (ROUTES, productPath) e campos dos formulários
-│   ├── observability/            # Validação de env na inicialização, início do servidor, erros
-│   ├── action-state.ts           # Construtores de ActionState (servidor e cliente)
-│   ├── errors.ts                 # Tradução de erros em mensagens seguras (servidor)
-│   ├── format.ts                 # Moeda, números, datas e slugs
-│   ├── serialize.ts              # Prisma (Decimal/Date) → objeto plano tipado
-│   ├── logger.ts                 # Logger Pino (getLogger, measure, maskEmail)
-│   ├── utils.ts                  # cn e getSafeCallbackUrl (isomórficos)
-│   └── validator.ts              # Schemas Zod
-├── db/                           # Client Prisma (singleton, adapter Neon) e seed
-├── prisma/                       # schema.prisma e migrations
-├── tests/                        # Suíte Vitest (espelha lib/, hooks/ e components/)
-├── types/                        # Product, ActionState, FormAction e extensão do Auth.js
-├── auth.ts                       # Configuração do Auth.js
-├── proxy.ts                      # Log de requisições e correlação (x-request-id)
-├── instrumentation.ts            # Validação de env, início do servidor e erros não tratados
-├── vitest.config.mts             # Configuração dos testes
-└── prisma7.config.ts             # Configuração do Prisma CLI
+│   ├── actions/user.actions.ts      # signInWithCredentials, signUpUser, signOutUser
+│   ├── services/user.service.ts     # registerUser, verifyCredentials, replaceDefaultUserName
+│   ├── data/                        # product.queries, user.queries, query (runQuery/toPagination)
+│   ├── server/action.ts             # parseFormData, toActionFailure
+│   ├── env/                         # schema (funções puras), server, public
+│   ├── constants/                   # index, routes, auth-forms
+│   ├── observability/               # validação de env, início do servidor, erros
+│   ├── action-state.ts, errors.ts, format.ts, serialize.ts, logger.ts, utils.ts, validator.ts
+├── types/                           # tipos compartilhados e extensão do Auth.js
+├── auth.ts, proxy.ts, instrumentation.ts
+└── db/, prisma/, tests/
 ```
 
 ### Fronteira servidor/cliente
 
-Páginas, layouts e containers são Server Components. `"use client"` fica restrito aos módulos interativos: `ActionForm`, `SubmitButton`, `AuthForm`, `ProductImages`, `ModeToggle`, `ErrorState`, os `error.tsx` e os hooks. Módulos exclusivos de servidor (`auth.ts`, `db/prisma.ts`, `lib/env/server.ts`, `lib/errors.ts`, `lib/data/*`, `lib/server/*`) importam `server-only`, o que transforma um import acidental em componente cliente em erro de build. O `lib/logger.ts` é exceção: também é carregado pelo `proxy.ts` e pelo seed (`tsx`), fora do ambiente React Server.
+Páginas, layouts e containers são Server Components. `"use client"` fica restrito aos módulos interativos: `ActionForm`, `SubmitButton`, `AuthForm`, `ProductImages`, `ModeToggle`, `ErrorState`, os `error.tsx` e os hooks. Módulos exclusivos de servidor (`auth.ts`, `db/prisma.ts`, `lib/env/server.ts`, `lib/errors.ts`, `lib/data/*`, `lib/services/*`, `lib/server/*`) importam `server-only`, o que transforma um import acidental em componente cliente em erro de build. O `lib/logger.ts` é exceção: também é carregado pelo `proxy.ts` (runtime Node.js no Next.js 16) e pelo seed (`tsx`), fora do ambiente React Server. Ele não importa `node:fs`; o diretório de log é criado pelo próprio Pino.
 
 ### Módulos reutilizáveis
 
@@ -149,13 +189,21 @@ Páginas, layouts e containers são Server Components. `"use client"` fica restr
 | `SubmitButton` | Botão de envio com estado pendente (`useFormStatus`), `aria-busy` e rótulo alternativo |
 | `FormMessage` | Mensagem geral da action (`role="alert"` para erro, `role="status"` para sucesso) |
 
-Novo formulário: declare os campos (como em `lib/constants/auth-forms.ts`), escreva a server action retornando `ActionState<Campo>` com `parseFormData` + `toActionFailure` e renderize `<ActionForm action={...} fields={...} submitLabel="..." />`.
+Novo formulário:
+
+1. Declare o schema Zod em `lib/validator.ts` e derive os nomes dos campos (`schema.keyof().options`) e o tipo (`keyof z.infer<...>`).
+2. Declare a configuração visual dos campos (`FormFieldConfig<Campo>[]`, como em `lib/constants/auth-forms.ts`).
+3. Escreva a regra de negócio em `lib/services/` e o acesso a dados em `lib/data/`.
+4. Escreva a server action retornando `ActionState<Campo>` com `parseFormData` + `toActionFailure`.
+5. Renderize `<ActionForm action={...} fields={...} submitLabel="..." />`.
 
 **Server actions (`lib/server/action.ts`).** `parseFormData(schema, formData, fields)` lê e valida o `FormData` com Zod e, em caso de falha, devolve um `ActionState` com `fieldErrors` e os valores não sensíveis (senhas e tokens nunca voltam ao cliente). `toActionFailure(error, { log, logMessage })` relança erros de controle do Next.js (`redirect`, `notFound`), registra o erro com stack trace e devolve uma mensagem segura via `formatError`.
 
-**Consultas (`lib/data/`).** `runQuery(nome, fn, contexto)` registra a duração (`durationMs`) e falhas de cada consulta; `toPagination({ page, pageSize })` normaliza paginação para `skip`/`take`. As consultas de produto usam `select` explícito, `"use cache"`, `cacheLife("minutes")` e a tag `products` (para invalidação com `revalidateTag`), e devolvem `Product` serializado por `serialize()`.
+**Serviços (`lib/services/`).** Concentram as regras de negócio e lançam erros de domínio (`ConflictError`, com o campo afetado e mensagem segura), que as actions traduzem em `fieldErrors`. Não acessam o Prisma diretamente.
 
-**Interface.** `EmptyState`, `LoadingState` (`role="status"`), `ErrorState` (mensagem genérica + `digest` + `retry`), `Skeleton`, `ProductListSkeleton`, `ProductDetailsSkeleton`, `StockBadge` e `ProductPrice` (valor completo anunciado a leitores de tela).
+**Consultas (`lib/data/`).** `runQuery(nome, fn, contexto, { isExpectedError })` registra a duração (`durationMs`) e falhas de cada operação (falhas esperadas, como e-mail duplicado, viram `warn` sem stack trace); `toPagination({ page, pageSize })` normaliza paginação para `skip`/`take`. As consultas de produto usam `select` explícito, `"use cache"`, `cacheLife("minutes")` e a tag `products` (para invalidação com `revalidateTag`), e devolvem `Product` serializado por `serialize()`.
+
+**Interface.** `ButtonLink` (link com aparência de botão que preserva a semântica de link; use-o em vez de `<Button render={<Link />}>`, que adiciona `role="button"`), `EmptyState`, `LoadingState` (`role="status"`), `ErrorState` (mensagem genérica + `digest` + `retry`), `Skeleton`, `ProductListSkeleton`, `ProductDetailsSkeleton`, `StockBadge` e `ProductPrice` (valor completo anunciado a leitores de tela).
 
 ### Fluxos principais
 
@@ -165,10 +213,11 @@ Novo formulário: declare os campos (como em `lib/constants/auth-forms.ts`), esc
 
 1. `AuthPage` (Server Component) redireciona usuários já autenticados e renderiza o `AuthForm`, que injeta o `callbackUrl` validado da URL.
 2. A server action (`signInWithCredentials` ou `signUpUser`) valida a entrada com `parseFormData`; o e-mail é normalizado (minúsculas, sem espaços).
-3. No cadastro, a senha é gravada com hash bcrypt; e-mail duplicado é indicado no próprio campo.
-4. `signIn("credentials")` executa o `authorize` em `auth.ts`, que valida novamente e compara a senha.
+3. No cadastro, `registerUser` (serviço) gera o hash bcrypt e grava via `createUser` (dados); e-mail duplicado vira `ConflictError` e é indicado no próprio campo.
+4. `signIn("credentials")` executa `authorizeCredentials` em `auth.ts`, que valida novamente o payload e delega a `verifyCredentials` (serviço) a busca do usuário e a comparação da senha. No primeiro login, `replaceDefaultUserName` substitui o nome padrão `NO_NAME` pelo prefixo do e-mail.
 5. Os callbacks `jwt`/`session` propagam `id` e `role` para a sessão (tipados em `types/next-auth.d.ts`).
 6. O redirecionamento aceita apenas caminhos internos (`getSafeCallbackUrl`), o que evita redirecionamentos abertos.
+7. `trustHost: true` faz o Auth.js aceitar o host informado pelo proxy da Vercel (ou proxy reverso), sem exigir `AUTH_URL`.
 
 **Header.** `UserButton` lê a sessão no servidor dentro de `<Suspense>`, mantendo o restante do layout pré-renderizável.
 
@@ -184,15 +233,18 @@ npm run test:coverage    # cobertura (relatório em coverage/, ignorado pelo Git
 
 | Pasta | Cobertura |
 |---|---|
-| `tests/lib/` | utilitários, formatação, serialização, erros, env, schemas, logger, helpers de action |
-| `tests/lib/data/` | paginação, `runQuery` e consultas de produto (Prisma e `next/cache` mockados) |
-| `tests/lib/actions/` | server actions de autenticação (Prisma, Auth.js e bcrypt mockados) |
+| `tests/lib/` | utilitários, formatação, serialização, erros de domínio, env, schemas, logger (destinos por ambiente), helpers de action |
+| `tests/lib/data/` | paginação, `runQuery` e consultas de produto e usuário (Prisma e `next/cache` mockados) |
+| `tests/lib/services/` | regras de usuário (consultas e bcrypt mockados) |
+| `tests/lib/actions/` | server actions de autenticação (serviço e Auth.js mockados) |
+| `tests/lib/observability/` | validação de env na inicialização e log de erros sem cabeçalhos sensíveis |
+| `tests/auth.test.ts`, `tests/proxy.test.ts` | configuração do Auth.js (`trustHost`, `authorize`, callbacks) e propagação de `x-request-id` |
 | `tests/hooks/` | `useCallbackUrl`, `useMounted` |
-| `tests/components/` | módulo de formulários, componentes de produto e de feedback |
+| `tests/components/` | formulários, autenticação, produto, feedback, navegação e Server Components assíncronos (invocados como função com `auth`/`connection` mockados) |
 
-Configuração: `vitest.config.mts` resolve o alias `@/`, substitui `server-only` por um módulo vazio e processa `next-auth` pelo Vite. `tests/setup.ts` registra os matchers do jest-dom e define variáveis mínimas (`DATABASE_URL` fictícia, logs só em nível `fatal` e sem arquivo). `tests/factories.ts` oferece `buildProduct()` e `buildFormData()`.
+Configuração: `vitest.config.mts` resolve o alias `@/` nativamente (`resolve.tsconfigPaths`), substitui `server-only` por um módulo vazio e processa `next-auth` pelo Vite. `tests/setup.ts` registra os matchers do jest-dom e define variáveis mínimas (`DATABASE_URL` fictícia, logs só em nível `fatal` e sem arquivo). `tests/factories.ts` oferece `buildProduct()` e `buildFormData()`.
 
-Componentes `async` (Server Components com dados) não são suportados pelo Vitest; sua lógica é coberta pelos testes das consultas e actions.
+Server Components assíncronos não podem ser renderizados diretamente pelo React Testing Library; os testes os invocam como função (`render(await UserButton())`) com as APIs de requisição mockadas.
 
 ## Logs
 
@@ -203,19 +255,19 @@ O logger fica em `lib/logger.ts` (Pino) e é usado apenas no servidor. Cada mód
 | Destino | Formato | Quando |
 |---|---|---|
 | Console | Colorido e legível (pino-pretty) | Desenvolvimento, ou produção com `LOG_PRETTY=true` |
-| Console | JSON (uma linha por evento) | Produção |
-| `logs/app.log` | JSON (uma linha por evento) | Sempre que `LOG_TO_FILE` não for `false` (desativado por padrão na Vercel e nos testes) |
+| `stdout` | JSON (uma linha por evento) | Produção (Vercel, `next start`, containers) |
+| `logs/app.log` | JSON (uma linha por evento) | **Somente em desenvolvimento local**: `NODE_ENV !== "production"` e fora da Vercel (desligável com `LOG_TO_FILE=false`; desligado nos testes) |
 
-O diretório `logs/` é criado automaticamente e está no `.gitignore`. Não há rotação automática: em servidores próprios, configure `logrotate` (ou equivalente) para `logs/app.log`.
+Em produção a aplicação nunca escreve no sistema de arquivos, o que evita `EROFS` em ambientes somente leitura; a coleta fica a cargo da plataforma (Vercel Logs, Docker, systemd). A decisão está isolada na função pura `resolveLogTargets` (`lib/logger.ts`), coberta por testes. O diretório `logs/` é criado automaticamente em desenvolvimento e está no `.gitignore`.
 
 ### O que é registrado
 
 - **Requisições** (`proxy.ts`): método, caminho, se é prefetch ou server action, e um `requestId`. O identificador também é devolvido no cabeçalho `x-request-id`, o que permite correlacionar o log com a resposta.
-- **Início do servidor** (`instrumentation.ts`): validação das variáveis de ambiente (falha registrada como `fatal`), versão do Node.js, PID, nível de log e caminho do arquivo.
+- **Início do servidor** (`instrumentation.ts`): validação das variáveis de ambiente (falha registrada como `fatal`), versão do Node.js, PID, nível de log e caminho do arquivo (`null` quando desativado).
 - **Erros não tratados** (`instrumentation.ts`, `onRequestError`): erros de renderização, rotas, server actions e proxy, com stack trace, `digest`, rota e tipo de renderização.
-- **Autenticação**: tentativas de login (sucesso e falha), campos que falharam na validação (sem valores), cadastro, e-mail duplicado e logout.
+- **Autenticação** (`auth`, `user.actions`, `user.service`): tentativas de login (sucesso e falha), campos que falharam na validação (sem valores), cadastro, e-mail duplicado e logout.
 - **Banco**: avisos e erros emitidos pelo Prisma.
-- **Consultas**: nome, parâmetros e duração de cada consulta (`debug`); falhas com stack trace (`error`).
+- **Banco de dados** (`data`): nome, parâmetros não sensíveis e duração de cada operação (`debug`); falhas esperadas como `warn`; falhas inesperadas com stack trace (`error`).
 
 ### Proteção de dados
 
@@ -234,8 +286,11 @@ grep '"requestId":"<id>"' logs/app.log                   # eventos de uma requis
 ## Convenções
 
 - Os imports usam o alias `@/` (raiz do projeto): primeiro pacotes externos, depois módulos internos.
-- Server actions ficam em `lib/actions/*.actions.ts` com `"use server"`, usam `parseFormData`/`toActionFailure` e retornam `ActionState` em vez de lançar erros para a interface.
-- Leituras de dados ficam em `lib/data/*.queries.ts`, passam por `runQuery` e devolvem objetos serializados.
+- Server actions ficam em `lib/actions/*.actions.ts` com `"use server"`, apenas orquestram (validação, serviço, tradução de erro) e retornam `ActionState` em vez de lançar erros para a interface.
+- Regras de negócio ficam em `lib/services/*.service.ts`; acesso ao Prisma fica em `lib/data/*.queries.ts`, sempre via `runQuery`, devolvendo objetos serializados. Páginas e componentes nunca importam `db/prisma`.
+- Tipos de formulário derivam dos schemas Zod (`z.infer`, `keyof`), nunca são redeclarados manualmente.
+- Links de navegação com aparência de botão usam `ButtonLink`.
+- Comentários de código (JSDoc e inline) são escritos em inglês.
 - Links e redirecionamentos usam `ROUTES`/`productPath()` (`lib/constants/routes.ts`), nunca strings soltas.
 - Variáveis de ambiente são lidas por `lib/env/*`, nunca diretamente via `process.env` nos módulos da aplicação.
 - Código que depende de Node.js ou do Prisma não deve ser importado por componentes `"use client"` (protegido por `server-only`).
